@@ -1,0 +1,7 @@
+# The analysis notebooks are write-ups, not the product source. Marking them as
+# documentation keeps GitHub's language bar reporting the Streamlit app (src/)
+# instead of counting notebook bytes as the project's main language.
+*.ipynb linguist-documentation
+
+# Serialized model artifacts are large binaries.
+*.pkl binary
