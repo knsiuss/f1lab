@@ -14,7 +14,7 @@ import re
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 #: Elements that show the app is still working.  The sidebar spinner is part
 #: of the page, so a screenshot taken while it is up shows an empty page.
@@ -29,7 +29,7 @@ def _busy(page) -> bool:
         try:
             if page.locator(selector).count():
                 return True
-        except Exception:
+        except PlaywrightError:
             continue
     return False
 
@@ -101,7 +101,7 @@ def main() -> int:
                 try:
                     page.goto(url.rstrip("/") + path,
                               wait_until="domcontentloaded", timeout=90_000)
-                except Exception as exc:
+                except PlaywrightError as exc:
                     print(f"!! could not open {path}: {exc}")
                     continue
                 wait_settled(page, 90)

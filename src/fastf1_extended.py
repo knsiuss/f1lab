@@ -31,7 +31,7 @@ def _ensure_cache() -> None:
     try:
         FASTF1_CONFIG.cache_dir.mkdir(exist_ok=True)
         fastf1.Cache.enable_cache(str(FASTF1_CONFIG.cache_dir))
-    except Exception as e:  # cache is an optimisation; never block imports
+    except Exception as e:  # noqa: BLE001 - FastF1 cache setup raises its own types; never block imports
         logger.warning(f"Could not enable FastF1 cache: {e}")
 
 
@@ -112,7 +112,8 @@ def get_tyre_stints(session: Any, driver: Optional[str] = None) -> pd.DataFrame:
 
         return pd.DataFrame(stints)
 
-    except Exception as e:
+    except (fastf1.exceptions.DataNotLoadedError, AttributeError, KeyError,
+            TypeError, ValueError) as e:
         logger.error(f"Error getting tyre stints: {e}")
         return pd.DataFrame()
 
@@ -186,7 +187,7 @@ def ordered_drivers(session: Any, frame: pd.DataFrame,
     rank: dict = {}
     try:
         results = getattr(session, 'results', None) if session is not None else None
-    except Exception:
+    except fastf1.exceptions.DataNotLoadedError:
         results = None
     if (isinstance(results, pd.DataFrame) and not results.empty
             and 'Position' in results.columns):
@@ -298,7 +299,8 @@ def get_pit_stops(session: Any) -> pd.DataFrame:
 
         return pd.DataFrame(pit_data)
 
-    except Exception as e:
+    except (fastf1.exceptions.DataNotLoadedError, AttributeError, KeyError,
+            TypeError, ValueError, IndexError) as e:
         logger.error(f"Error getting pit stops: {e}")
         return pd.DataFrame()
 
@@ -322,7 +324,7 @@ def _pit_stops_from_stints(session: Any, default_pit: float) -> pd.DataFrame:
                     'Measured': False,
                 })
         return pd.DataFrame(pit_data)
-    except Exception as e:
+    except (AttributeError, KeyError, TypeError, ValueError, IndexError) as e:
         logger.error(f"Error inferring pit stops from stints: {e}")
         return pd.DataFrame()
 
@@ -363,7 +365,8 @@ def get_race_control_messages(session: Any) -> pd.DataFrame:
 
         return df
 
-    except Exception as e:
+    except (fastf1.exceptions.DataNotLoadedError, AttributeError, KeyError,
+            TypeError, ValueError) as e:
         logger.error(f"Error getting race control messages: {e}")
         return pd.DataFrame()
 
@@ -372,7 +375,7 @@ def _session_origin(session: Any) -> Optional[pd.Timestamp]:
     """The session start time, when the session knows it."""
     try:
         origin = getattr(session, 'session_start_time', None)
-    except Exception:
+    except fastf1.exceptions.DataNotLoadedError:
         return None
     return origin if isinstance(origin, pd.Timestamp) else None
 
@@ -395,7 +398,7 @@ def _elapsed_race_time(value: Any, origin: Optional[pd.Timestamp] = None) -> str
         if origin is not None:
             try:
                 return format_f1_time(value - origin)
-            except Exception:
+            except (TypeError, ValueError, OverflowError):
                 pass
         return format_f1_time(value)
     return format_f1_time(value)

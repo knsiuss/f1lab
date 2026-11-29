@@ -831,7 +831,7 @@ def _body():
 
     try:
         payload, cached = _load_payload(store, session_key, frame_hz)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - SQLite store, Streamlit cache and OpenF1 all raise here
         logger.error("Replay ingest failed: %s", exc)
         empty("Could not load telemetry for this session", str(exc))
         return

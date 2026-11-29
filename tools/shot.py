@@ -14,7 +14,7 @@ tool usable as a smoke test as well.
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 #: Elements that show the app is still working.
 BUSY_SELECTORS = (
@@ -38,7 +38,7 @@ def _busy(page) -> bool:
         try:
             if page.locator(selector).count():
                 return True
-        except Exception:
+        except PlaywrightError:
             continue
     return False
 

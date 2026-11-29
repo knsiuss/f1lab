@@ -44,7 +44,7 @@ def season_team_colours(year) -> Dict[str, str]:
     colours: Dict[str, str] = dict(TEAM_COLORS)
     try:
         colours.update(team_colours(int(year)))
-    except Exception as e:
+    except (RuntimeError, TypeError, ValueError) as e:
         logger.warning(f"Could not load team colours for {year}: {e}")
     return colours
 
@@ -84,7 +84,7 @@ def load_race_data(year):
         if frame is None or frame.empty:
             return None
         return clean_data(frame)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the try wraps st.spinner, and Streamlit raises its own API errors
         logger.error(f"Error loading season data for {year}: {e}")
         return None
 
@@ -110,7 +110,7 @@ def get_total_points_combined(year):
         if 'Driver' in df.columns and 'Points' in df.columns:
             total_points_combined = df.groupby('Driver')['Points'].sum().to_dict()
         total_all_points = float(sum(total_points_combined.values()))
-    except Exception as e:
+    except (TypeError, ValueError, KeyError, AttributeError) as e:
         logger.warning(f"Could not compute total points for {year}: {e}")
     return total_points_combined, total_laps_all, total_all_points
 
@@ -139,7 +139,7 @@ def season_progress(year) -> tuple:
     try:
         from season_config import get_season_calendar
         total = len(get_season_calendar(int(year)))
-    except Exception:
+    except Exception:  # noqa: BLE001 - FastF1 builds the calendar; its error set is not enumerable here
         total = 0
     return completed, total
 
@@ -157,7 +157,7 @@ def load_race_grid(year, race=None, race_df=None, legacy_race_df=None):
         year, race = race, race_df
     try:
         return grid_for_event(int(year), str(race or ''))
-    except Exception as e:
+    except (RuntimeError, TypeError, ValueError) as e:
         logger.warning(f"Could not load grid for {year} {race}: {e}")
         return {}
 
@@ -213,21 +213,21 @@ def _fastf1_archive_reachable(year: int, race: str,
     try:
         # Building the session object does not download any timing data.
         path = fastf1.get_session(year, race, session_type).api_path
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - fastf1.get_session raises from its own internals
         logger.warning('Could not build the FastF1 session path: %s', e)
         state['available'] = True  # cannot tell, let FastF1 try
         return True
 
     try:
         import requests
-    except Exception:  # pragma: no cover - requests ships with FastF1
+    except ImportError:  # pragma: no cover - requests ships with FastF1
         state['available'] = True
         return True
 
     for base in _FASTF1_ARCHIVE_BASES:
         try:
             response = requests.get(f'{base}{path}Index.json', timeout=6)
-        except Exception:
+        except requests.RequestException:
             continue
         if response.status_code == 200:
             state['available'] = True
@@ -256,7 +256,8 @@ def _openf1_session(year: int, race: str, session_type: str):
 
     try:
         return build_session(int(year), str(race), str(session_type))
-    except Exception as e:  # pragma: no cover - network/offline
+    except (RuntimeError, KeyError, TypeError, ValueError,
+            AttributeError, IndexError) as e:  # pragma: no cover - network/offline
         logger.error('OpenF1 fallback failed for %s %s %s: %s',
                      year, race, session_type, e)
         return None
@@ -307,7 +308,7 @@ def load_fastf1_session(year: int, race: str, session_type: str,
                     _note_fastf1_failure()
                 else:
                     return session
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - FastF1 load raises from its own internals
                 logger.error(f"Error loading FastF1 session: {e}")
                 _note_fastf1_failure()
     return _openf1_session(year, race, session_type)

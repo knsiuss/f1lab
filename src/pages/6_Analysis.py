@@ -82,12 +82,12 @@ def _quickest_drivers(laps, count=DEFAULT_DRIVERS):
     try:
         best = laps.groupby('Driver')['LapTime'].min().sort_values()
         names = [str(name) for name in best.index[:count]]
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         names = []
     if not names:
         try:
             names = sorted(laps['Driver'].unique())[:count]
-        except Exception:
+        except (KeyError, TypeError, AttributeError, ValueError):
             names = []
     return names
 
@@ -179,7 +179,7 @@ def _scenario_verdict(cmp_df):
         best = cmp_df.iloc[0]
         worst = cmp_df.iloc[-1]
         gap = float(worst['GapToBest'])
-    except Exception:
+    except (IndexError, KeyError, TypeError, ValueError):
         return "There is not enough data to compare the plans."
     return (f"Under these assumptions the {best['Name']} plan is the quickest "
             f"of the three, {gap:.1f}s ahead of the slowest. It is a "
@@ -192,7 +192,7 @@ def _scores_verdict(scores_df):
         top = scores_df.iloc[0]
         last = scores_df.iloc[-1]
         spread = float(top['Overall']) - float(last['Overall'])
-    except Exception:
+    except (IndexError, KeyError, TypeError, ValueError):
         return "There is not enough data to score the drivers in this session."
     return (f"{top['Driver']} has the highest overall score "
             f"({float(top['Overall']):.1f}), {spread:.1f} points clear of "
@@ -239,7 +239,7 @@ def _sector_verdict(summary, deficits):
     try:
         best = summary.iloc[0]
         level = str(best.get('Level', '')).strip().lower()
-    except Exception:
+    except (IndexError, KeyError, TypeError, AttributeError):
         return "There is not enough data to say where the time was lost."
     if level == 'insufficient':
         return "There is not enough clean-lap data to say where the time was " \
@@ -260,7 +260,7 @@ def _session_verdict(out, session_type, ref):
     try:
         driver = str(out.iloc[0].get('Driver', ''))
         delta = float(out.iloc[0].get('Delta'))
-    except Exception:
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
         return "There is not enough data to compare the two sessions."
     faster = (f"{driver} was {abs(delta):.3f}s per lap quicker in the "
               f"{session_type} than in the {ref}")
@@ -277,7 +277,7 @@ def _shift_verdict(shift):
         top = shift.iloc[0]
         name = str(top.get('Driver', ''))
         size = float(top.get('AbsShift'))
-    except Exception:
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
         return "There is not enough data to compare the two races."
     return (f"{name} shows the largest change between the two races, a total "
             f"shift of {size:.2f} across the readings. Small shifts are noise, "
@@ -318,7 +318,8 @@ def _cached_fingerprint(year, race, session_type='Race'):
                  f"available for {race} ({session_type}).", kind='warn')
             return pd.DataFrame()
         return fingerprint(s.laps, s)
-    except Exception as e:
+    # FastF1's session attributes and the telemetry fingerprint fail in ways only FastF1 knows.
+    except Exception as e:  # noqa: BLE001
         # A session without car data (or a partial load) must not take the
         # whole tab down: the fingerprint is simply unavailable.
         note(f"The rough setup reading is not available for {race} "
@@ -347,15 +348,16 @@ class SessionContext:
         self.laps = session.laps
         try:
             self.pit_stops = get_pit_stops(session)
-        except Exception:
+        # fastf1_extended.get_pit_stops reads a FastF1 session, so the failure types are FastF1's.
+        except Exception:  # noqa: BLE001
             self.pit_stops = pd.DataFrame()
         try:
             self.clean_laps = clean_laps_for_analysis(self.laps)
-        except Exception:
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
             self.clean_laps = pd.DataFrame()
         try:
             self.pace = normalised_pace_by_stint(self.laps)
-        except Exception:
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError, ZeroDivisionError):
             self.pace = pd.DataFrame()
 
 
@@ -400,7 +402,7 @@ def _report_csv(year, race, session_type):
         frame = laps[keep].sort_values(['Driver', 'LapNumber'])
         frame.insert(0, 'Session', f"{year} {race} {session_type}")
         return frame.to_csv(index=False)
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         return "no lap data available\n"
 
 
@@ -447,7 +449,7 @@ def _body():
                     empty(f"{selected_race} has not started yet",
                           "Live session data appears once the session is running.")
                     return
-    except Exception as exc:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as exc:
         # Best effort: a missing schedule must not block a session that has
         # already been published, but the guard going dark is worth recording.
         logger.info("Session guard skipped for %s: %s", selected_race, exc)
@@ -532,7 +534,7 @@ def _render_kpi_row(context):
     try:
         leader_laps_total = int(
             laps.groupby('Driver')['LapNumber'].max().max())
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError):
         leader_laps_total = total_laps
 
     fastest_row = laps.loc[laps['LapTime'].idxmin()]
@@ -642,7 +644,7 @@ def _tab_pace(context, year):
         # The pit-stop frame names its lap column 'Lap'. Reading 'LapNumber'
         # instead put every stop on lap 0, so the pit markers never appeared.
         pit_laps_map = pit_laps_by_driver(pit_stops)
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         pit_laps_map = {}
 
     overall_fastest = laps.loc[laps['LapTime'].idxmin()] if not laps.empty else None
@@ -991,7 +993,7 @@ def _tab_pace(context, year):
                             'Std dev (s)', 'Mean (s)', 'Median (s)'], rows)
                 caption("Consistency is steadiness of lap times, not outright "
                         "speed: the fastest driver can be the least consistent.")
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError):
         empty("Pace consistency unavailable")
 
 
@@ -1499,7 +1501,7 @@ def _tab_battles(context, year):
     pit_map_pos = {}
     try:
         pit_map_pos = pit_laps_by_driver(context.pit_stops)
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         pit_map_pos = {}
 
     for index, d in enumerate(pos_drivers):
@@ -1554,7 +1556,8 @@ def _tab_battles(context, year):
                     font=dict(size=9, color='#F4F5F7'))
             if shapes:
                 fig_pos.update_layout(shapes=shapes)
-    except Exception as exc:
+    # get_race_control_messages lifts FastF1's own frame, so any failure type is FastF1's.
+    except Exception as exc:  # noqa: BLE001
         logger.info("Race-control bands skipped: %s", exc)
     show_plotly_chart(fig_pos)
     caption("Crossed markers are pit stops. Tinted bands are Safety Car / "
@@ -1638,7 +1641,7 @@ def _tab_battles(context, year):
                     ref_laps = int(
                         laps[laps['Driver'] == leader_name]['LapNumber']
                         .max())
-                except Exception:
+                except (KeyError, TypeError, ValueError, AttributeError):
                     ref_laps = 0
                 rows = []
                 for _, row in gap_table.iterrows():
@@ -1649,7 +1652,7 @@ def _tab_battles(context, year):
                         laps_down = ref_laps - drv_laps
                         status = (f"Lapped +{laps_down}" if laps_down > 0
                                   else "Same lap")
-                    except Exception:
+                    except (KeyError, TypeError, ValueError, AttributeError):
                         status = "Unknown"
                     rows.append([drv, _num(row['LargestGap_s'], 2),
                                  _num(row['SmallestGap_s'], 2),
@@ -2169,7 +2172,8 @@ def _tab_insights(context, year):
             )
         else:
             empty("No race control messages")
-    except Exception as e:
+    # FastF1's race-control frame can be missing or malformed in ways only FastF1 knows.
+    except Exception as e:  # noqa: BLE001
         empty("Race control data unavailable", str(e))
 
     ui.section("Event timeline", "measured — race control + pit stops",
@@ -2191,7 +2195,8 @@ def _tab_insights(context, year):
                             'retir', 'dnf', 'dsq')):
                         events.append((lap_no, str(r.get('Time', '')),
                                        'Race control', msg))
-        except Exception as exc:
+        # get_race_control_messages reads FastF1's feed: the failure types are FastF1's.
+        except Exception as exc:  # noqa: BLE001
             logger.info("Race control events missing from the timeline: %s", exc)
         try:
             ps = context.pit_stops
@@ -2203,7 +2208,7 @@ def _tab_insights(context, year):
                         continue
                     events.append((lap_no, '', 'Pit stop',
                                    str(r.get('Driver', ''))))
-        except Exception as exc:
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError) as exc:
             logger.info("Pit stop events missing from the timeline: %s", exc)
         if events:
             events.sort(key=lambda e: e[0])
@@ -2212,7 +2217,7 @@ def _tab_insights(context, year):
                         for e in events])
         else:
             empty("No timeline events published for this session")
-    except Exception as e:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as e:
         empty("Event timeline unavailable", str(e))
 
 
@@ -2252,7 +2257,7 @@ def _render_sector_insights(laps):
     try:
         summary = sector_summary(laps)
         deficits = sector_deficits(laps)
-    except Exception as e:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, ZeroDivisionError) as e:
         empty("Sector analysis unavailable", str(e))
         return
 
@@ -2390,7 +2395,8 @@ def _render_session_compare(laps, race_name, year, session_type):
         try:
             setup_fastf1_cache()
             ref_session = load_fastf1_session(year, race_name, ref)
-        except Exception as e:
+        # Cache setup hits the filesystem and FastF1 loads the session: the types are not ours.
+        except Exception as e:  # noqa: BLE001
             empty("Reference session unavailable", str(e))
             return
 
@@ -2600,7 +2606,7 @@ def _tab_setup_aero(year, selected_race, session_type='Race'):
         completed = get_completed_races(year)
         prior = [r for r in all_races if r in completed and r != selected_race]
         default_race = prior[-1] if prior else all_races[0]
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         default_race = all_races[0]
 
     compare_race = st.selectbox("Compare against", [r for r in all_races if r != selected_race],
@@ -2675,14 +2681,16 @@ def _car_data_for_lap(session, laps, driver, lap_number=None):
     lap = sub.loc[sub['LapTime'].idxmin()]
     try:
         car = lap.get_car_data()
-    except Exception:
+    # FastF1 Lap.get_car_data can raise anything for a lap without car telemetry.
+    except Exception:  # noqa: BLE001
         return None
     if car is None or car.empty:
         return None
     if 'Distance' not in car.columns:
         try:
             car = car.add_distance()
-        except Exception:
+        # FastF1 Telemetry.add_distance can raise anything on a broken telemetry frame.
+        except Exception:  # noqa: BLE001
             return None
     return car
 
@@ -2797,7 +2805,7 @@ def _tab_telemetry(context, year, selected_race, session_type='Race'):
             if drs is not None and len(drs):
                 import numpy as _np
                 drs_open = f"{float(_np.mean(_np.asarray(drs) >= 10)) * 100:.0f}%"
-        except Exception:
+        except (KeyError, TypeError, ValueError, AttributeError):
             drs_open = '-'
         rows.append([driver, _num(summary.get('max_speed'), 1),
                      _num(summary.get('avg_speed'), 1),

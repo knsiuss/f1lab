@@ -96,7 +96,7 @@ def race_weekends(year) -> list:
     schedule = None
     try:
         schedule = season_config.get_event_schedule_cached(year)
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         schedule = None
 
     weekends = []
@@ -114,7 +114,7 @@ def race_weekends(year) -> list:
                     'date': _as_utc(row.get('EventDate')),
                     'sessions': sessions,
                 })
-        except Exception:
+        except (AttributeError, KeyError, TypeError, ValueError):
             weekends = []
 
     if not weekends:
@@ -131,7 +131,7 @@ def race_weekends(year) -> list:
                     'sessions': ([{'type': 'Race', 'start': start}]
                                  if start is not None else []),
                 })
-        except Exception:
+        except (AttributeError, KeyError, TypeError, ValueError):
             weekends = []
 
     weekends = [weekend for weekend in weekends if weekend['sessions']]
@@ -196,7 +196,7 @@ def _format_local(start, tz_name) -> str:
     try:
         from zoneinfo import ZoneInfo
         local = start.astimezone(ZoneInfo(tz_name))
-    except Exception:
+    except (ImportError, KeyError, TypeError, ValueError, AttributeError):
         return ''
     return local.strftime('%a %d %b, %H:%M')
 

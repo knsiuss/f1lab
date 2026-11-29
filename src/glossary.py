@@ -224,7 +224,7 @@ DEFAULT_LANGUAGE = 'en'
 
 try:  # the Indonesian edition is optional: without it the app stays English
     from glossary_id import TERMS as TERMS_ID  # type: ignore
-except Exception:  # pragma: no cover - only when the file is missing
+except ImportError:  # pragma: no cover - only when the file is missing
     TERMS_ID = {}
 
 

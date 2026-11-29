@@ -196,7 +196,7 @@ def _session_extras(year, race):
         try:
             names = {str(code): str(full) for code, full
                      in dict(getattr(session, 'drivers', {}) or {}).items()}
-        except Exception:
+        except (AttributeError, KeyError, TypeError, ValueError):
             names = {}
 
         try:
@@ -205,14 +205,14 @@ def _session_extras(year, race):
             extras['pit_stops'] = int(len(pits)) if pits is not None and not pits.empty else 0
             if pits is not None and not pits.empty:
                 extras['pits'] = pits
-        except Exception as exc:
+        except (ImportError, AttributeError, TypeError, ValueError) as exc:
             logger.info("Pit stop feed unavailable for %s: %s", race, exc)
 
         try:
             laps = session.laps
             if laps is not None and not laps.empty:
                 extras['laps'] = laps
-        except Exception as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             logger.info("Lap table unavailable for %s: %s", race, exc)
 
         try:
@@ -228,9 +228,9 @@ def _session_extras(year, race):
                         f"{row['laps']}"
                     )
                 sections.append("\n".join(lines))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - FastF1 stint frame: the library raises mixed types
             logger.warning("Tyre strategy section dropped for %s: %s", race, exc)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - wraps the whole FastF1 session load
         logger.warning("Session extras unavailable for %s: %s", race, exc)
     return extras, sections, stints, names
 
@@ -544,7 +544,7 @@ def _next_gp(df, track, year):
     nxt = result['name']
     try:
         schedule = get_event_schedule_cached(year)
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         schedule = None
     if schedule is not None and not getattr(schedule, 'empty', True):
         for _, event in schedule.iterrows():
@@ -771,7 +771,7 @@ def _next_session(year):
     """
     try:
         schedule = get_event_schedule_cached(year)
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         return None
     if schedule is None or getattr(schedule, 'empty', True):
         return None
@@ -844,7 +844,7 @@ def _meeting_sessions(year, track, race_df):
                                  str(item.get('session_type') or ''),
                                  str(start or '')))
             sessions.sort(key=lambda row: row[3])
-        except Exception:
+        except (ImportError, RuntimeError, AttributeError, KeyError, TypeError, ValueError):
             sessions = []
     if sessions:
         return sessions

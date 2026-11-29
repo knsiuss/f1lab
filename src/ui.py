@@ -659,7 +659,7 @@ def explainer_language() -> str:
 
     try:
         chosen = st.session_state.get('explainer_lang')
-    except Exception:  # pragma: no cover - outside a Streamlit run
+    except Exception:  # noqa: BLE001 - streamlit raises its own type  # pragma: no cover
         chosen = None
     return glossary_module.language(chosen)
 

@@ -631,7 +631,7 @@ def test_store_hands_out_one_connection_per_thread(tmp_path):
     def grab(name):
         try:
             seen[name] = store._conn()
-        except Exception as exc:  # pragma: no cover - failure detail
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - collected for the assert below
             errors.append(exc)
 
     threads = [threading.Thread(target=grab, args=(i,)) for i in range(2)]
@@ -656,14 +656,14 @@ def test_store_survives_concurrent_readers_and_a_writer(tmp_path):
                     "INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (number, 2025, 'Race', 'Race', 9, 63, 'Sakhir', 'Bahrain',
                      '2025-01-01T00:00:00Z', '2025-01-01T02:00:00Z'))
-        except Exception as exc:  # pragma: no cover - failure detail
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - collected for the assert below
             errors.append(exc)
 
     def reader():
         try:
             for _ in range(25):
                 store.sessions()
-        except Exception as exc:  # pragma: no cover - failure detail
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - collected for the assert below
             errors.append(exc)
 
     threads = ([threading.Thread(target=writer, args=(i,)) for i in (1, 2)]

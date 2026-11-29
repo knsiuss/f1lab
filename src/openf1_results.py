@@ -171,7 +171,7 @@ def _meeting_name(session: Dict[str, Any]) -> str:
         return ''
     try:
         rows = cached_openf1('meetings', ttl=CACHE_TTL_S, year=int(year))
-    except Exception as exc:
+    except (RuntimeError, TypeError, ValueError) as exc:
         logger.debug('Meeting names unavailable for %s: %s', year, exc)
         return ''
     for row in rows or []:
@@ -249,7 +249,8 @@ def _calendar_events(year: int) -> List[Dict[str, Any]]:
     try:
         from season_config import get_season_calendar
         calendar = get_season_calendar(year)
-    except Exception as exc:  # pragma: no cover - FastF1 unavailable
+    # FastF1 builds the calendar, so its error set cannot be enumerated here.
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - FastF1 unavailable
         logger.warning('Calendar unavailable for %s: %s', year, exc)
         return []
     events = []
@@ -488,7 +489,7 @@ def build_season_results(year: int) -> Optional[pd.DataFrame]:
     """
     try:
         sessions = season_sessions(int(year))
-    except Exception as exc:
+    except (RuntimeError, TypeError, ValueError) as exc:
         logger.error('OpenF1 session list unavailable for %s: %s', year, exc)
         return None
     if not sessions:
@@ -507,7 +508,8 @@ def build_season_results(year: int) -> Optional[pd.DataFrame]:
                 event = match_event(events, session)
                 rows.extend(build_session_rows(session, event, session_type,
                                                drivers=drivers))
-            except Exception as exc:
+            except (RuntimeError, KeyError, TypeError, ValueError,
+                    AttributeError, IndexError) as exc:
                 logger.warning('Skipping session %s: %s',
                                session.get('session_key'), exc)
     if not rows:
@@ -545,7 +547,7 @@ def team_colours(year: int) -> Dict[str, str]:
     """
     try:
         sessions = race_sessions(int(year)) or sprint_sessions(int(year))
-    except Exception as exc:
+    except (RuntimeError, TypeError, ValueError) as exc:
         logger.warning('Team colours unavailable for %s: %s', year, exc)
         return {}
     for session in reversed(sessions):
@@ -554,7 +556,7 @@ def team_colours(year: int) -> Dict[str, str]:
             continue
         try:
             drivers = drivers_for_meeting(int(meeting_key))
-        except Exception:
+        except (RuntimeError, TypeError, ValueError):
             continue
         colours: Dict[str, str] = {}
         for meta in drivers.values():
@@ -594,7 +596,7 @@ def grid_for_event(year: int, event_name: str) -> Dict[str, int]:
     try:
         sessions = season_sessions(int(year))
         events = _calendar_events(int(year))
-    except Exception as exc:
+    except (RuntimeError, TypeError, ValueError, AttributeError) as exc:
         logger.warning('Grid unavailable for %s %s: %s', year, event_name, exc)
         return {}
 
@@ -624,7 +626,7 @@ def grid_for_event(year: int, event_name: str) -> Dict[str, int]:
         grid = starting_grid(int(meeting_key),
                              session_key=int(race_key) if race_key else None,
                              ttl=_session_ttl(meeting_session or {}))
-    except Exception as exc:
+    except (RuntimeError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.warning('Starting grid unavailable for %s: %s', event_name, exc)
         return {}
     if not grid:
@@ -636,7 +638,7 @@ def grid_for_event(year: int, event_name: str) -> Dict[str, int]:
     drivers: Dict[int, Dict[str, Any]] = {}
     try:
         drivers = drivers_for_meeting(int(meeting_key), ttl=ttl)
-    except Exception:
+    except (RuntimeError, TypeError, ValueError):
         drivers = {}
     if not drivers:
         # Fall back to a session-level lookup.
@@ -648,7 +650,7 @@ def grid_for_event(year: int, event_name: str) -> Dict[str, int]:
                 continue
             try:
                 drivers.update(drivers_for_session(int(key), ttl=ttl))
-            except Exception:
+            except (RuntimeError, TypeError, ValueError):
                 continue
             if drivers:
                 break

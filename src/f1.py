@@ -225,7 +225,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - last-resort boundary for the whole Streamlit app
         import traceback
         st.error(f"Critical Error: {e}")
         st.code(traceback.format_exc())

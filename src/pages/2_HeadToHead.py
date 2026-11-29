@@ -1556,7 +1556,7 @@ def _remaining_sprints(year, completed_tracks):
             events['EventDate'] = events['EventDate'].dt.tz_localize('UTC')
         future = events[events['EventDate'] >= pd.Timestamp.now(tz='UTC')]
         return int((future['EventFormat'] == 'sprint_weekend').sum())
-    except Exception:
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError):
         return 0
 
 

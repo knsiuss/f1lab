@@ -48,15 +48,15 @@ class _Context:
         self.laps = session.laps
         try:
             self.pit_stops = get_pit_stops(session)
-        except Exception:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             self.pit_stops = pd.DataFrame()
         try:
             self.stints = sa.calculate_stint_length(get_tyre_stints(session))
-        except Exception:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             self.stints = pd.DataFrame()
         try:
             self.clean = clean_laps_for_analysis(self.laps)
-        except Exception:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             self.clean = pd.DataFrame()
 
 

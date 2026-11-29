@@ -22,7 +22,7 @@ Budget: 2.5 s per interaction -- the reader waits for the panel, not for the pag
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8501'
 # A panel that only redraws a chart answers in about a second. A panel that
@@ -59,7 +59,7 @@ def first_panel_widget(page):
             try:
                 if box.is_visible():
                     return box, testid
-            except Exception:
+            except PlaywrightError:
                 continue
     return None, None
 
@@ -87,7 +87,7 @@ def measure(page, url):
         if not wait_idle(page, timeout_s=30.0):
             return None, 'interaction never settled'
         return time.time() - start, testid
-    except Exception as exc:  # a widget that cannot be driven is skipped
+    except PlaywrightError as exc:  # a widget that cannot be driven is skipped
         return None, f'{type(exc).__name__}'
 
 

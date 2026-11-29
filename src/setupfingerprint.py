@@ -153,7 +153,7 @@ def _cornering_metrics(car_data: pd.DataFrame,
             'FastApex': mean_or_none(buckets['fast']),
             'BrakeDecelG': round(brake_g, 3) if brake_g else None,
         }
-    except Exception:
+    except (AttributeError, KeyError, TypeError, ValueError):
         return None
 
 
@@ -183,7 +183,7 @@ def _driver_car_data(session, clean: pd.DataFrame, driver: str):
         if 'Distance' not in car.columns:
             car = car.add_distance()
         return car
-    except Exception:
+    except Exception:  # noqa: BLE001 - fastf1 car-data calls raise from their own internals
         return None
 
 

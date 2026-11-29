@@ -793,7 +793,7 @@ def page():
     else:
         try:
             fig_progression = _progression_chart(df, top_drivers, driver_teams, year)
-        except Exception as exc:  # pragma: no cover - a broken chart must not
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:  # pragma: no cover - chart must not
             logger.warning(f'Progression unavailable: {exc}')  # take the page down
             fig_progression = None
         if fig_progression is None:

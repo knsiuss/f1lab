@@ -39,7 +39,7 @@ def _rows(endpoint: str, **params) -> List[Dict[str, Any]]:
     """Read one OpenF1 collection, returning [] instead of raising."""
     try:
         return openf1_client.cached_openf1(endpoint, **params)
-    except Exception as exc:  # network down, rate limited, unexpected shape
+    except (RuntimeError, TypeError, ValueError) as exc:  # network down, rate limited, unexpected shape
         logger.info('OpenF1 %s unavailable (%s)', endpoint, exc)
         return []
 

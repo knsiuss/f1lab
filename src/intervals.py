@@ -54,7 +54,7 @@ def _rows(endpoint: str, **params) -> List[Dict[str, Any]]:
     """Rows of one OpenF1 endpoint, empty list when it publishes nothing."""
     try:
         rows = openf1_client.cached_openf1(endpoint, ttl=CACHE_TTL_S, **params)
-    except Exception as exc:  # a feed nobody publishes is not an error
+    except (RuntimeError, TypeError, ValueError) as exc:  # a feed nobody publishes is not an error
         log.debug('OpenF1 %s unavailable: %s', endpoint, exc)
         return []
     return list(rows or [])

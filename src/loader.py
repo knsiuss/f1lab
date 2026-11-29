@@ -85,7 +85,7 @@ def _finished_flags(df: pd.DataFrame) -> pd.Series:
         try:
             retired = df['Time/Retired'].astype(str).str.contains(
                 'DNS|DSQ|DNF', na=False, regex=True)
-        except Exception as exc:  # pragma: no cover - defensive
+        except (AttributeError, TypeError, ValueError) as exc:  # pragma: no cover - defensive
             logger.warning("Error creating Finished flag: %s", exc)
             return position_ok
         return position_ok & ~retired

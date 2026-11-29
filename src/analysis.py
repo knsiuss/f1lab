@@ -228,7 +228,7 @@ def calculate_teammate_comparison(df: pd.DataFrame) -> pd.DataFrame:
                     
         return pd.DataFrame(comparisons)
         
-    except Exception as e:
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as e:
         logger.error(f"Error calculating teammate comparison: {e}")
         return pd.DataFrame()
 

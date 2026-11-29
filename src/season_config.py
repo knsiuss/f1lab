@@ -92,7 +92,7 @@ def get_event_schedule_cached(year):
         schedule = fastf1.get_event_schedule(year)
         _schedule_cache[year] = schedule
         return schedule
-    except Exception:
+    except Exception:  # noqa: BLE001 - FastF1 fetch fails through requests, its own errors and pandas
         return None
 
 
@@ -140,7 +140,7 @@ def get_completed_races(year):
         completed = events[events['EventDate'] < now]
         completed = completed[completed['EventFormat'] != 'testing']
         return completed['EventName'].tolist()
-    except Exception:
+    except (AttributeError, KeyError, TypeError, ValueError):
         return _fallback_completed(year)
 
 
@@ -153,7 +153,7 @@ def get_race_names(year):
         calendar = get_season_calendar(year)
         if calendar:
             return {r['name']: r['name'] for r in calendar}
-    except Exception:
+    except (AttributeError, KeyError, TypeError, ValueError):
         pass
     return _fallback_race_names(year)
 
@@ -213,7 +213,7 @@ def resolve_csv_track(year, race, csv_tracks):
         return race
     try:
         names = [r['name'] for r in get_season_calendar(year)]
-    except Exception:
+    except (AttributeError, KeyError, TypeError, ValueError):
         names = []
     if race in names:
         idx = names.index(race)

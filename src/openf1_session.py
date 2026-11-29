@@ -225,7 +225,7 @@ def _jolpica_positions(year: int, round_number: Any
         return {}, set()
     try:
         payload = jolpica.lap_times(year, round_number)
-    except Exception as exc:  # pragma: no cover - network/offline
+    except (OSError, TypeError, ValueError) as exc:  # pragma: no cover - disk or feed quirks
         logger.info('Jolpica lap positions unavailable: %s', exc)
         return {}, set()
     if not payload:

@@ -498,7 +498,7 @@ def run_live(names: Sequence[str],
         print(f'contract_check: live {name} {params}', file=sys.stderr)
         try:
             live_rows = fetch_endpoint(name, params)
-        except Exception as exc:  # network failure is a failed check, not a crash
+        except Exception as exc:  # noqa: BLE001 - a failed check, not a crash
             diffs.append({
                 'endpoint': name,
                 'rows': 0,
