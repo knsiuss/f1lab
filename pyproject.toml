@@ -10,9 +10,15 @@ target-version = "py310"
 line-length = 110
 
 [tool.ruff.lint]
-# The rule set the code is held to. Wider families (UP, C4, BLE, SIM) are
-# worth adopting rule by rule, not by flipping a switch that turns CI red.
-select = ["E4", "E7", "E9", "F"]
+# The rule set the code is held to. Wider families (UP, C4, SIM) are worth
+# adopting rule by rule, not by flipping a switch that turns CI red.
+#
+# BLE001 is here because 90 blind 'except Exception' clauses meant a broken
+# feed and a broken builder looked identical: the page just came up empty.
+# Each one is now either narrowed to the exceptions the block can actually
+# raise, or kept deliberately with a '# noqa: BLE001' naming the third-party
+# call whose error set cannot be enumerated.
+select = ["E4", "E7", "E9", "F", "BLE001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
