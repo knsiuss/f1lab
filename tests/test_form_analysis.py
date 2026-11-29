@@ -82,9 +82,16 @@ def test_driver_stats_and_kpis():
     assert kpis['most_consistent']['driver'] == 'STE'
     # STE last-5 mean (2.4) beats SPK (7.4).
     assert kpis['best_recent']['driver'] == 'STE'
-    # SPK oscillates, so last-5 vs previous-5 is flat; STE is flat too.
-    # With flat deltas no drop/recovery KPI is forced.
-    assert kpis.get('biggest_drop', {}).get('delta', 0) == 0 or True
+    # SPK's 1st/12th oscillation averages 7.6 over its last five against 5.4
+    # over the five before, so it is the only positive delta and the reported
+    # drop -- but 2.2 places is the size of the oscillation, not a fade.
+    # Nothing is heading the other way, so no recovery card is invented.
+    drop = kpis['biggest_drop']
+    assert drop['driver'] == 'SPK'
+    assert drop['last'] == pytest.approx(7.6)
+    assert drop['prior'] == pytest.approx(5.4)
+    assert drop['delta'] == pytest.approx(2.2)
+    assert 'strongest_recovery' not in kpis
 
 
 def test_drop_and_recovery_kpis():
