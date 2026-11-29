@@ -1,0 +1,16 @@
+# Notebook cell outputs must not reach a commit.
+#
+# They once did: 59% of this repository's bytes was a single saved output --
+# the whole plotly.js bundle inlined into one cell of
+# notebooks/04_Race_Prediction_Model.ipynb -- which is why GitHub reported the
+# project as 78% "Jupyter Notebook". Stripping the outputs by hand fixed the
+# past; this hook stops them coming back the next time someone saves a
+# notebook in Jupyter.
+#
+# Enable once per clone:
+#     pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout
