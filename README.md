@@ -145,7 +145,7 @@ f1lab/
 │       ├── 5_Replay.py     # Race replay player (OpenF1 telemetry)
 │       ├── 6_Analysis.py   # Race analysis center
 │       └── 7_Competitor.py # Competitor analysis
-├── notebooks/              # Analysis notebooks (write-ups; cell outputs are not committed)
+├── notebooks/              # Two deep-dive write-ups (cell outputs are not committed)
 ├── tests/                  # Unit tests
 ├── tools/                  # latency_check.py (timings), shot.py / shots_all.py (screenshots)
 ├── .streamlit/             # Streamlit configuration
