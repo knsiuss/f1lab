@@ -29,6 +29,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 
 from pace import data_quality
+from report import numeric_column
 
 ESTIMATED = "estimated"
 
@@ -56,18 +57,6 @@ def _standings(df: pd.DataFrame) -> Optional[pd.DataFrame]:
     else:
         return None
     return g if not g.empty else None
-
-
-def _numeric_column(df: pd.DataFrame, column: str) -> pd.Series:
-    """A numeric view of a column, or all-NaN when the column is missing.
-
-    ``df.get(column)`` returns ``None`` for a missing column and
-    ``pd.to_numeric(None)`` returns the boolean ``False`` -- indexing a frame
-    with that raises ``KeyError: False``.
-    """
-    if column in df.columns:
-        return pd.to_numeric(df[column], errors='coerce')
-    return pd.Series(float('nan'), index=df.index, dtype=float)
 
 
 def _races_at(sub: pd.DataFrame) -> int:
@@ -261,8 +250,8 @@ def circuit_insights(season_df: pd.DataFrame, track: str) -> Dict[str, object]:
     }
 
     sub2 = sub.copy()
-    sub2['_pos'] = _numeric_column(sub2, 'Position')
-    sub2['_grid'] = _numeric_column(sub2, 'Starting Grid')
+    sub2['_pos'] = numeric_column(sub2, 'Position')
+    sub2['_grid'] = numeric_column(sub2, 'Starting Grid')
 
     win = sub2[sub2['_pos'] == 1]
     if not win.empty:

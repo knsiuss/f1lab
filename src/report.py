@@ -43,7 +43,7 @@ def _int_or_dash(value) -> str:
     return '—' if number is None else str(int(number))
 
 
-def _numeric_column(df: pd.DataFrame, column: str) -> pd.Series:
+def numeric_column(df: pd.DataFrame, column: str) -> pd.Series:
     """A numeric view of a column, or all-NaN when the column is missing.
 
     ``df.get(column)`` returns ``None`` for a missing column and
@@ -107,8 +107,8 @@ def race_result_md(df: pd.DataFrame, race: str) -> str:
         return "_No recorded result for this race._"
 
     sub = sub.copy()
-    sub['_posnum'] = _numeric_column(sub, 'Position')
-    sub['_grid'] = _numeric_column(sub, 'Starting Grid')
+    sub['_posnum'] = numeric_column(sub, 'Position')
+    sub['_grid'] = numeric_column(sub, 'Starting Grid')
     sub = sub.sort_values('_posnum')
 
     lines = ["Pos | Driver | Team | Grid | Laps | Pts |", "---:|---|---|---:|---:|---:"]
@@ -136,8 +136,8 @@ def build_insights(df: pd.DataFrame, race: str, extra: Optional[Dict] = None) ->
         insights.append(f"No result data available for **{race}**.")
         return insights
 
-    positions = _numeric_column(sub, 'Position')
-    grids = _numeric_column(sub, 'Starting Grid')
+    positions = numeric_column(sub, 'Position')
+    grids = numeric_column(sub, 'Starting Grid')
     win = sub[positions == 1]
     pole = sub[grids == 1]
     if not win.empty:

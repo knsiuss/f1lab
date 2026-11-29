@@ -402,18 +402,30 @@ def _elapsed_race_time(value: Any, origin: Optional[pd.Timestamp] = None) -> str
 
 
 def format_f1_time(td) -> str:
-    """Format a Timedelta/seconds/Timestamp value as H:MM:SS or M:SS.
+    """Format a Timedelta, a wall-clock Timestamp or a number of seconds.
 
-    A ``pd.Timestamp`` is formatted as a wall-clock time -- the race-control
-    messages carry timestamps, and they used to come out as empty strings
-    because a Timestamp has no ``total_seconds``.
+    The one implementation the whole app shares: lap times, gap times and
+    race-control timestamps read the same way on every page. A
+    ``pd.Timestamp`` is a wall-clock time (the race-control messages carry
+    timestamps, which have no ``total_seconds``), anything else is an elapsed
+    duration. A missing value is spelled ``N/A`` rather than an empty string
+    that looks like a real row with nothing in it.
     """
     if isinstance(td, pd.Timestamp):
+        if pd.isna(td):
+            return "N/A"
         return f"{td.hour:02d}:{td.minute:02d}:{td.second:02d}"
+    if td is None:
+        return "N/A"
     try:
-        total_seconds = float(td.total_seconds()) if hasattr(td, 'total_seconds') else float(td)
+        if pd.isna(td):
+            return "N/A"
+        total_seconds = (float(td.total_seconds()) if hasattr(td, 'total_seconds')
+                         else float(td))
     except (TypeError, ValueError, AttributeError):
-        return ""
+        return "N/A"
+    if pd.isna(total_seconds):
+        return "N/A"
     hours = int(total_seconds // 3600)
     minutes = int((total_seconds % 3600) // 60)
     seconds = total_seconds % 60

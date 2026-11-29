@@ -12,6 +12,10 @@ from loader import clean_data
 from openf1_results import (
     build_season_results, coverage_note, grid_for_event, team_colours,
 )
+# The pages import format_f1_time from here; the implementation lives with the
+# FastF1 extractors so a lap time and a race-control timestamp cannot be
+# formatted two different ways.
+from fastf1_extended import format_f1_time as format_f1_time
 
 logger = logging.getLogger(__name__)
 
@@ -309,22 +313,6 @@ def load_fastf1_session(year: int, race: str, session_type: str,
     return _openf1_session(year, race, session_type)
 
 
-
-
-def format_f1_time(td: pd.Timedelta) -> str:
-    """Formats a pandas Timedelta object into an F1-style lap time string."""
-    if pd.isna(td):
-        return "N/A"
-
-    total_seconds = td.total_seconds()
-    hours = int(total_seconds // 3600)
-    minutes = int((total_seconds % 3600) // 60)
-    seconds = total_seconds % 60
-
-    if hours > 0:
-        return f"{hours}:{minutes:02d}:{seconds:06.3f}"
-    else:
-        return f"{minutes:d}:{seconds:06.3f}"
 
 
 def setup_fastf1_cache():
