@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import logging
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -66,6 +67,8 @@ from ui import (
 
 # How many drivers the analysis views show by default.
 DEFAULT_DRIVERS = 3
+
+logger = logging.getLogger(__name__)
 
 
 def _quickest_drivers(laps, count=DEFAULT_DRIVERS):
@@ -444,8 +447,10 @@ def _body():
                     empty(f"{selected_race} has not started yet",
                           "Live session data appears once the session is running.")
                     return
-    except Exception:
-        pass
+    except Exception as exc:
+        # Best effort: a missing schedule must not block a session that has
+        # already been published, but the guard going dark is worth recording.
+        logger.info("Session guard skipped for %s: %s", selected_race, exc)
 
     with st.spinner(f"Loading the {session_type} session data for "
                      f"{selected_race} (the first load downloads and parses "
@@ -1549,8 +1554,8 @@ def _tab_battles(context, year):
                     font=dict(size=9, color='#F4F5F7'))
             if shapes:
                 fig_pos.update_layout(shapes=shapes)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.info("Race-control bands skipped: %s", exc)
     show_plotly_chart(fig_pos)
     caption("Crossed markers are pit stops. Tinted bands are Safety Car / "
             "VSC / Red Flag periods from race control (only when published).")

@@ -9,6 +9,7 @@ finally carries the full report that can be downloaded.
 
 import datetime as _dt
 import html
+import logging
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -42,6 +43,8 @@ import ui
 import wx
 import radar
 from ui import CONFIDENCE_LABELS
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +172,12 @@ def _stint_rows(stints, names):
 # ---------------------------------------------------------------------------
 
 def _session_extras(year, race):
-    """Best-effort extra stats + report sections from a FastF1 session."""
+    """Best-effort extra stats + report sections from a FastF1 session.
+
+    Each optional feed is skipped when it is unavailable, but never silently:
+    a dropped feed is logged so a report missing its tyre section can be
+    traced to the fetch that failed rather than to a builder bug.
+    """
     extras = {}
     sections = []
     stints = None
@@ -197,15 +205,15 @@ def _session_extras(year, race):
             extras['pit_stops'] = int(len(pits)) if pits is not None and not pits.empty else 0
             if pits is not None and not pits.empty:
                 extras['pits'] = pits
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Pit stop feed unavailable for %s: %s", race, exc)
 
         try:
             laps = session.laps
             if laps is not None and not laps.empty:
                 extras['laps'] = laps
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Lap table unavailable for %s: %s", race, exc)
 
         try:
             from fastf1_extended import get_tyre_stints
@@ -220,10 +228,10 @@ def _session_extras(year, race):
                         f"{row['laps']}"
                     )
                 sections.append("\n".join(lines))
-        except Exception:
-            pass
-    except Exception:
-        pass
+        except Exception as exc:
+            logger.warning("Tyre strategy section dropped for %s: %s", race, exc)
+    except Exception as exc:
+        logger.warning("Session extras unavailable for %s: %s", race, exc)
     return extras, sections, stints, names
 
 
@@ -1629,8 +1637,6 @@ def _section_insights(ordered, selected_race, stints, extras):
     winner_row = ordered.iloc[0]
     winner = str(winner_row.get('Driver', ''))
     winner_grid = _int_or_none(winner_row.get('Starting Grid'))
-    gap2 = _number_or_none(winner_row.get('GapToLeader')) \
-        if 'GapToLeader' in winner_row else None
 
     moment = (f"{winner} took victory from {_ordinal(winner_grid)} on the grid"
               if winner_grid else f"{winner} took the victory")
