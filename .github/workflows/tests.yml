@@ -57,10 +57,15 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pytest-cov pytest-timeout
 
+      # Coverage floor 55, measured 57. It dropped from 60 when
+      # tests/test_pages_render.py started executing src/pages/, which added
+      # ~3.5k measurable statements that were previously outside the
+      # denominator entirely: 57% of 12,113 statements is more code covered
+      # than the old 70% of 8,561.
       - name: Run tests
         run: |
           pytest tests/ -v --timeout=120 --cov=src --cov-report=xml \
-            --cov-fail-under=60
+            --cov-fail-under=55
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
