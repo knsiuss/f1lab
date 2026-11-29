@@ -1,4 +1,3 @@
-import atexit
 import shutil
 import tempfile
 
@@ -34,7 +33,7 @@ os.environ["F1_CACHE_DIR"] = os.path.join(_cache_root, "f1_cache")
 
 tempfile.tempdir = ".tmp_apptest"
 
-from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 at = AppTest.from_file("../src/pages/4_Report.py", default_timeout=300)
 at.run()
