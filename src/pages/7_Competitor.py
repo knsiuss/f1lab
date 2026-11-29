@@ -61,7 +61,7 @@ def _as_int(value):
         if value is None or value != value:  # NaN never equals itself
             return None
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -139,7 +139,12 @@ def _watchlist_verdict(watch, focus):
                 f"yet.")
     nearest = rivals.iloc[0]
     gap = _as_float(nearest.get('GapToFocus'))
-    gap_text = 'level on points' if gap == 0 else f"{gap:+.0f} points"
+    if gap is None:
+        gap_text = 'gap in points unavailable'
+    elif gap == 0:
+        gap_text = 'level on points'
+    else:
+        gap_text = f"{gap:+.0f} points"
     return (f"{focus} is {rank} in the championship on "
             f"{'no' if focus_points is None else focus_points} points, and the "
             f"closest rival on points is {nearest.get('Driver')} "

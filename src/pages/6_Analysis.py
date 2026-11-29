@@ -161,10 +161,13 @@ def _weakest_level(levels):
 
 def _pace_verdict(pace, drv_a, drv_b):
     """What the head-to-head numbers add up to, in one plain sentence."""
+    no_data = "There is not enough data to compare these two drivers."
     try:
         diff = float(pace['diff'])
-    except (TypeError, ValueError):
-        return "There is not enough data to compare these two drivers."
+    except (KeyError, TypeError, ValueError):
+        return no_data
+    if diff != diff:  # NaN never equals itself
+        return no_data
     faster = drv_a if diff < 0 else drv_b
     slower = drv_b if diff < 0 else drv_a
     return (f"On the clean laps of this session {faster} was "

@@ -726,6 +726,8 @@ def _reading(value, unit='', digits=1):
         number = float(value)
     except (TypeError, ValueError):
         return '—'
+    if number != number:  # NaN never equals itself
+        return '—'
     return f"{number:.{digits}f} {unit}".strip()
 
 
