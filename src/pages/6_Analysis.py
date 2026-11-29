@@ -250,8 +250,8 @@ def _sector_verdict(summary, deficits):
         quick = str(deficits.iloc[0].get('Driver', ''))
         text += (f"{quick} lost the least time against the best in that part "
                  f"of the lap.")
-    except Exception:
-        pass
+    except (IndexError, KeyError, TypeError, AttributeError) as exc:
+        logger.debug("Sector verdict omits the least-time-lost clause: %s", exc)
     return text
 
 
@@ -2121,8 +2121,10 @@ def _tab_insights(context, year):
                     'Driver': r['Driver'], 'Compound': r['Compound'],
                     'Deg': float(r['Deg (s/lap)'])
                 })
-            except Exception:
-                pass
+            except (KeyError, TypeError, ValueError):
+                # A row without a numeric degradation figure is left out of the
+                # ranking instead of being scored as zero.
+                continue
 
         if parsed:
             worst = max(parsed, key=lambda x: x['Deg'])
@@ -2189,8 +2191,8 @@ def _tab_insights(context, year):
                             'retir', 'dnf', 'dsq')):
                         events.append((lap_no, str(r.get('Time', '')),
                                        'Race control', msg))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Race control events missing from the timeline: %s", exc)
         try:
             ps = context.pit_stops
             if ps is not None and not ps.empty and 'Lap' in ps.columns:
@@ -2201,8 +2203,8 @@ def _tab_insights(context, year):
                         continue
                     events.append((lap_no, '', 'Pit stop',
                                    str(r.get('Driver', ''))))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Pit stop events missing from the timeline: %s", exc)
         if events:
             events.sort(key=lambda e: e[0])
             data_table(['Lap', 'Time', 'Type', 'Event'],
