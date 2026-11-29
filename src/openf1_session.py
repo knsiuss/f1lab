@@ -44,6 +44,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+import jolpica
 from openf1_client import cached_openf1
 
 logger = logging.getLogger(__name__)
@@ -223,16 +224,11 @@ def _jolpica_positions(year: int, round_number: Any
     if round_number in (None, ''):
         return {}, set()
     try:
-        url = (f'https://api.jolpi.ca/ergast/f1/{int(year)}/{int(round_number)}'
-               '/laps.json?limit=2000')
-        import requests  # imported here: only the race page needs it
-
-        response = requests.get(url, timeout=30)
-        if response.status_code != 200:
-            return {}, set()
-        payload = response.json()
+        payload = jolpica.lap_times(year, round_number)
     except Exception as exc:  # pragma: no cover - network/offline
         logger.info('Jolpica lap positions unavailable: %s', exc)
+        return {}, set()
+    if not payload:
         return {}, set()
 
     races = ((payload.get('MRData') or {}).get('RaceTable') or {}).get('Races') or []

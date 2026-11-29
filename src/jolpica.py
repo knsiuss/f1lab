@@ -21,6 +21,7 @@ Data honesty:
 import hashlib
 import json
 import logging
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +40,10 @@ CACHE_ROOT = Path(__file__).parent.parent / "f1_cache" / "jolpica"
 FINAL_TTL_S = 24 * 3600
 LIVE_TTL_S = 300
 REQUEST_TIMEOUT_S = 20
+# Jolpica is a free service that intermittently returns 5xx under load. Two
+# attempts turn a transient gateway error into a cached season instead of an
+# "unavailable" label on standings for the rest of the session.
+REQUEST_ATTEMPTS = 2
 
 
 def _cache_file(path: str) -> Path:
@@ -57,11 +62,38 @@ def _read_cache(path: str, ttl: int) -> Optional[Dict[str, Any]]:
 
 
 def _write_cache(path: str, payload: Dict[str, Any]) -> None:
+    """Write the cache entry atomically.
+
+    A reader that starts mid-write would otherwise parse half a document and
+    discard it, so the payload lands in a temporary file first and is then
+    renamed over the target -- the same pattern as ``openf1_client``.
+    """
     try:
         CACHE_ROOT.mkdir(parents=True, exist_ok=True)
-        _cache_file(path).write_text(json.dumps(payload), encoding="utf-8")
+        target = _cache_file(path)
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        os.replace(tmp, target)
     except OSError as exc:  # pragma: no cover - read-only filesystem
         logger.warning("Jolpica cache unwritable for %s: %s", path, exc)
+
+
+def _fetch(path: str) -> Optional[Dict[str, Any]]:
+    """One Jolpica document over HTTP, retried once on a transient failure."""
+    last_error: Optional[Exception] = None
+    for attempt in range(REQUEST_ATTEMPTS):
+        try:
+            response = requests.get(f"{BASE_URL}/{path}",
+                                    headers={"Accept": "application/json"},
+                                    timeout=REQUEST_TIMEOUT_S)
+            response.raise_for_status()
+            return response.json()
+        except (requests.RequestException, ValueError) as exc:
+            last_error = exc
+            if attempt + 1 < REQUEST_ATTEMPTS:
+                time.sleep(1.0)
+    logger.warning("Jolpica request failed for %s: %s", path, last_error)
+    return None
 
 
 def _get(path: str, ttl: int) -> Optional[Dict[str, Any]]:
@@ -69,17 +101,27 @@ def _get(path: str, ttl: int) -> Optional[Dict[str, Any]]:
     cached = _read_cache(path, ttl)
     if cached is not None:
         return cached
-    try:
-        response = requests.get(f"{BASE_URL}/{path}",
-                                headers={"Accept": "application/json"},
-                                timeout=REQUEST_TIMEOUT_S)
-        response.raise_for_status()
-        payload = response.json()
-    except (requests.RequestException, ValueError) as exc:
-        logger.warning("Jolpica request failed for %s: %s", path, exc)
+    payload = _fetch(path)
+    if payload is None:
         return None
     _write_cache(path, payload)
     return payload
+
+
+def lap_times(year: int, round_number: int) -> Optional[Dict[str, Any]]:
+    """The lap-by-lap timing document for one race.
+
+    Only races have this feed -- qualifying and sprint laps come back empty,
+    which is why callers treat it as optional. Going through :func:`_get`
+    means the document is cached on disk and retried exactly like every other
+    Jolpica table, instead of the race page holding a second, unretried and
+    uncached HTTP path to the same host.
+    """
+    try:
+        path = f"{int(year)}/{int(round_number)}/laps.json?limit=2000"
+    except (TypeError, ValueError):
+        return None
+    return _get(path, _ttl_for(year))
 
 
 def _ttl_for(year: int) -> int:
