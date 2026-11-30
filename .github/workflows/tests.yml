@@ -27,11 +27,10 @@ jobs:
       - name: Run ruff
         run: ruff check src/ tests/ tools/
 
-      - name: Run mypy (advisory)
-        # 111 errors predate this workflow. Advisory until the backlog is
-        # cleared, so the signal stays visible without blocking every merge.
-        continue-on-error: true
-        run: mypy src/ --ignore-missing-imports
+      - name: Run mypy
+        # Blocking. The 111 errors this was parked on are fixed, and the
+        # settings live in [tool.mypy] so a local run matches this one.
+        run: mypy src/
 
   test:
     runs-on: ubuntu-latest
