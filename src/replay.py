@@ -12,7 +12,7 @@ never-built Arcade desktop player.
 :license: MIT
 """
 
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -21,22 +21,25 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
-try:
+if TYPE_CHECKING:  # mypy resolves one module name; the fallback is runtime-only
     from config import TEAM_COLORS, VIZ_CONFIG
-except ImportError:
-    from .config import TEAM_COLORS, VIZ_CONFIG
+else:
+    try:
+        from config import TEAM_COLORS, VIZ_CONFIG
+    except ImportError:
+        from .config import TEAM_COLORS, VIZ_CONFIG
 
 
 def positions_by_lap(
     laps: Optional[pd.DataFrame], drivers: Optional[List[str]] = None
-):
+) -> Tuple[pd.DataFrame, List[Any]]:
     """Build position per (lap, driver), forward-filled across gaps.
 
     Returns a tuple ``(pivot_df, lap_order)`` where ``pivot_df`` is indexed by
     lap number with one column per driver holding their race position, and
     ``lap_order`` is the sorted list of lap numbers.
     """
-    empty = (pd.DataFrame(), [])
+    empty: Tuple[pd.DataFrame, List[Any]] = (pd.DataFrame(), [])
     if laps is None or laps.empty:
         return empty
     for col in ('LapNumber', 'Driver', 'Position'):

@@ -106,7 +106,7 @@ def detect_corners(speed: np.ndarray, cfg: Optional[Dict] = None) -> List[Dict]:
 
 
 def _cornering_metrics(car_data: pd.DataFrame,
-                       cfg: Optional[Dict] = None) -> Optional[Dict[str, float]]:
+                       cfg: Optional[Dict] = None) -> Optional[Dict[str, Optional[float]]]:
     """Corner-bucket apex means plus mean peak braking g from one lap's telemetry.
 
     Returns None when the frame is unusable; returns partial results with
@@ -226,7 +226,7 @@ def fingerprint(laps: pd.DataFrame,
 
         top = _top_speed(dclean, cfg)
 
-        corner_block: Optional[Dict[str, float]] = None
+        corner_block: Optional[Dict[str, Optional[float]]] = None
         if session is not None:
             car = _driver_car_data(session, clean, drv)
             corner_block = _cornering_metrics(car, cfg)

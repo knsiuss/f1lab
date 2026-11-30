@@ -451,10 +451,10 @@ def build_session_rows(session: Dict[str, Any],
     round_no = (event or {}).get('round')
     rows: List[Dict[str, Any]] = []
     for row in result:
-        number = row.get('driver_number')
-        if number is None:
+        raw_number = row.get('driver_number')
+        if raw_number is None:
             continue
-        number = int(number)
+        number = int(raw_number)
         meta = known.get(number, {})
         rows.append({
             'Track': track,

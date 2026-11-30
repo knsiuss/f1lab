@@ -19,22 +19,29 @@ by searching it, which keeps scrubbing free of precomputed per-frame state.
 
 import base64
 import json
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-try:
+if TYPE_CHECKING:  # mypy resolves one module name; the fallback is runtime-only
     from telemetry import (
         DEFAULT_FRAME_HZ, FORMATION_MARGIN_S, LapWindow, TelemetryStore,
         lap_windows, team_colour,
     )
     from styles import COMPOUND_COLORS
-except ImportError:
-    from .telemetry import (
-        DEFAULT_FRAME_HZ, FORMATION_MARGIN_S, LapWindow, TelemetryStore,
-        lap_windows, team_colour,
-    )
-    from .styles import COMPOUND_COLORS
+else:
+    try:
+        from telemetry import (
+            DEFAULT_FRAME_HZ, FORMATION_MARGIN_S, LapWindow, TelemetryStore,
+            lap_windows, team_colour,
+        )
+        from styles import COMPOUND_COLORS
+    except ImportError:
+        from .telemetry import (
+            DEFAULT_FRAME_HZ, FORMATION_MARGIN_S, LapWindow, TelemetryStore,
+            lap_windows, team_colour,
+        )
+        from .styles import COMPOUND_COLORS
 
 # Channel quantisation. Speeds are halved so a full uint8 still covers the
 # fastest F1 car; pedal and DRS channels already fit natively.

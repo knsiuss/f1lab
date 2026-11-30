@@ -367,7 +367,7 @@ def _podium_cards(predicted, year) -> None:
 
 def _takeaways(predicted, dnf_rates) -> list:
     """Dynamic one-line insights, every one computed from the forecast."""
-    items = []
+    items: list[str] = []
     if predicted.empty:
         return items
     favourite = predicted.iloc[0]

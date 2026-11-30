@@ -21,7 +21,7 @@ The Data Honesty contract is central here:
 :license: MIT
 """
 
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -127,8 +127,12 @@ def _clean_pool(laps: pd.DataFrame) -> pd.DataFrame:
 # Data quality
 # ---------------------------------------------------------------------------
 
-def data_quality(n: int) -> Dict[str, str]:
-    """Classify the number of clean laps into a data-quality/confidence level."""
+def data_quality(n: int) -> Dict[str, Any]:
+    """Classify the number of clean laps into a data-quality/confidence level.
+
+    The record mixes labels (str) with the sample size (int), so the value
+    type is explicit rather than the ``str`` the four labels alone suggest.
+    """
     if n >= GOOD_LAPS:
         level, conf = "good", "high"
     elif n >= MODERATE_LAPS:

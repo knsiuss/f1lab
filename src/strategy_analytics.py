@@ -23,7 +23,7 @@ Function names follow the project's snake_case convention; they map to
 the brief's camelCase list (``calculateTotalPitStops`` etc.) one to one.
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 # Ensure src/ is importable no matter how this module is reached (as
 # ``strategy_analytics`` from a page, or as ``src.strategy_analytics``
@@ -312,8 +312,11 @@ def simulate_race_strategy(compounds: List[str], stop_laps: List[int],
     from whatif import Scenario, simulate_scenario
     scenario = Scenario(name="custom", compounds=list(compounds),
                         stop_laps=[int(s) for s in stop_laps])
-    sim_kwargs = dict(base_lap_time=float(base_lap_time),
-                      pit_loss=float(pit_loss))
+    # Values are mixed on purpose (floats plus the deg_rates mapping and the
+    # caller's kwargs), so the bag is annotated instead of inferred from the
+    # first literal.
+    sim_kwargs: Dict[str, Any] = dict(base_lap_time=float(base_lap_time),
+                                      pit_loss=float(pit_loss))
     if deg_rates:
         sim_kwargs["deg_rates"] = deg_rates
     sim_kwargs.update(kwargs)

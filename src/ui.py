@@ -277,8 +277,9 @@ def result_rows(rows: Sequence[Dict[str, Any]],
         return
     markup: List[str] = []
     for row in rows:
+        raw_position = row.get('position')
         try:
-            position = int(row.get('position'))
+            position = 0 if raw_position is None else int(raw_position)
         except (TypeError, ValueError):
             position = 0
         pos_css = 'f1-row-pos'

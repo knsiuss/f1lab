@@ -10,6 +10,7 @@ Championship standings and race statistics.
 import logging
 import sys
 from pathlib import Path
+from typing import Any, Optional
 
 import pandas as pd
 import numpy as np
@@ -596,7 +597,7 @@ def form_kpis(df: pd.DataFrame, drivers) -> dict:
             last, prior, delta = _fallback_delta(positions)
         return last, prior, delta, positions
 
-    candidates = []
+    candidates: list[dict[str, Any]] = []
     for driver in drivers:
         last, prior, delta, _positions = delta_for(driver)
         if delta is None:
@@ -803,7 +804,7 @@ def form_heatmap(df: pd.DataFrame, drivers) -> dict:
     races = _race_only(df)
     order = _race_order(races)
 
-    lookup = {}
+    lookup: dict[tuple[str, str], tuple[str, Any]] = {}
     if 'Status' in races.columns:
         statuses = races['Status'].astype(str)
     else:
@@ -995,7 +996,8 @@ def latest_race_rows(df: pd.DataFrame) -> pd.DataFrame:
     return races[races['Track'].astype(str) == tracks[-1]].copy()
 
 
-def points_progression(df: pd.DataFrame, drivers: list = None) -> pd.DataFrame:
+def points_progression(df: pd.DataFrame,
+                       drivers: Optional[list] = None) -> pd.DataFrame:
     """Running championship total per driver, one row per round.
 
     The points of a round (race *and* sprint of the same weekend) are summed
@@ -1071,7 +1073,7 @@ def count_lead_changes(laps: pd.DataFrame) -> int:
     return int((leaders[1:] != leaders[:-1]).sum())
 
 
-def gap_to_leader(laps: pd.DataFrame, drivers: list = None):
+def gap_to_leader(laps: pd.DataFrame, drivers: Optional[list] = None):
     """Per-driver gap to the race leader, lap by lap.
 
     The reference is the driver who completed the **most laps** (ties broken

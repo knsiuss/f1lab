@@ -500,12 +500,12 @@ def summary(a, b) -> dict:
     trace_a = side_a.get("trace")
     trace_b = side_b.get("trace")
 
-    result["top_speed_a_kmh"] = _top_speed(trace_a)
-    result["top_speed_b_kmh"] = _top_speed(trace_b)
-    if result["top_speed_a_kmh"] is not None and result["top_speed_b_kmh"] is not None:
-        result["top_speed_diff_kmh"] = float(
-            round(result["top_speed_b_kmh"] - result["top_speed_a_kmh"], 1)
-        )
+    top_speed_a = _top_speed(trace_a)
+    top_speed_b = _top_speed(trace_b)
+    result["top_speed_a_kmh"] = top_speed_a
+    result["top_speed_b_kmh"] = top_speed_b
+    if top_speed_a is not None and top_speed_b is not None:
+        result["top_speed_diff_kmh"] = float(round(top_speed_b - top_speed_a, 1))
 
     delta = compare_laps(trace_a, trace_b)
     if delta.empty:

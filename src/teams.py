@@ -49,7 +49,7 @@ def _driver_teams(meeting_key: int) -> Dict[int, Dict[str, str]]:
     mapping: Dict[int, Dict[str, str]] = {}
     # drivers_for_meeting returns {driver_number: record}, not a list.
     records = openf1_results.drivers_for_meeting(meeting_key) or {}
-    rows = records.values() if hasattr(records, 'values') else records
+    rows = records.values() if isinstance(records, dict) else records
     for row in rows:
         number = row.get('driver_number')
         if number is None:

@@ -14,7 +14,7 @@ when the page passes one).
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 
@@ -75,7 +75,7 @@ def _session_label(name) -> str:
 
 def _sessions_from_row(row) -> list:
     """Pull the (label, start) pairs out of one schedule row."""
-    sessions = []
+    sessions: list[dict[str, Any]] = []
     for index in range(1, 6):
         name = row.get(f'Session{index}')
         start = (_as_utc(row.get(f'Session{index}DateUtc'))
@@ -99,7 +99,7 @@ def race_weekends(year) -> list:
     except (TypeError, ValueError, AttributeError):
         schedule = None
 
-    weekends = []
+    weekends: list[dict[str, Any]] = []
     if schedule is not None and not getattr(schedule, 'empty', True):
         try:
             for _, row in schedule.iterrows():

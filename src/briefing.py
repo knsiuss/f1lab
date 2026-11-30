@@ -170,11 +170,11 @@ def form_guide_md(df: pd.DataFrame, top: int = 5) -> str:
     form = compute_driver_form(df)
     if not form:
         return ""
-    top_drivers = sorted(form, key=form.get, reverse=True)[:top]
+    top_drivers = sorted(form, key=lambda name: form[name], reverse=True)[:top]
     lines = [f"Current form leaders: **{', '.join(top_drivers)}** (estimated)."]
     teams = compute_team_pace(df)
     if teams:
-        top_teams = sorted(teams, key=teams.get, reverse=True)[:3]
+        top_teams = sorted(teams, key=lambda name: teams[name], reverse=True)[:3]
         lines.append(f"Team pace leaders: **{', '.join(top_teams)}** (estimated).")
     return "\n".join(lines)
 

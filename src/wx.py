@@ -25,7 +25,7 @@ import math
 import re
 import threading
 import unicodedata
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import requests
 
@@ -286,6 +286,8 @@ def _numbers(rows: Sequence[Dict[str, Any]], key: str,
     values: List[float] = []
     for row in rows:
         raw = row.get(key)
+        if raw is None:
+            continue
         try:
             value = float(raw)
         except (TypeError, ValueError):
@@ -396,8 +398,8 @@ def summarise_weather(rows: Any) -> Optional[Dict[str, Any]]:
     wind = _numbers(records, 'wind_speed')
     rain = _numbers(records, 'rainfall')
 
-    stamps = [_utc_datetime(record.get('date')) for record in records]
-    stamps = [stamp for stamp in stamps if stamp is not None]
+    raw_stamps = [_utc_datetime(record.get('date')) for record in records]
+    stamps = [stamp for stamp in raw_stamps if stamp is not None]
 
     rain_samples = sum(1 for value in rain if value > 0.0)
     wet = None if not rain else rain_samples > 0
@@ -638,17 +640,18 @@ def _day_payload(coords: Tuple[float, float],
             return _FORECAST_CACHE[key]
 
     try:
+        params: Dict[str, Union[str, float]] = {
+            'latitude': key[0],
+            'longitude': key[1],
+            'hourly': OPEN_METEO_HOURLY,
+            'minutely_15': OPEN_METEO_MINUTELY,
+            'timezone': 'UTC',
+            'start_date': key[2],
+            'end_date': (day + _dt.timedelta(days=1)).isoformat(),
+        }
         response = requests.get(
             OPEN_METEO_URL,
-            params={
-                'latitude': key[0],
-                'longitude': key[1],
-                'hourly': OPEN_METEO_HOURLY,
-                'minutely_15': OPEN_METEO_MINUTELY,
-                'timezone': 'UTC',
-                'start_date': key[2],
-                'end_date': (day + _dt.timedelta(days=1)).isoformat(),
-            },
+            params=params,
             timeout=FORECAST_TIMEOUT_S,
         )
         response.raise_for_status()
@@ -996,6 +999,8 @@ def parse_radar_index(payload: Any,
         stamp = item.get('time')
         if not isinstance(path, str) or not path.startswith('/'):
             continue
+        if stamp is None:
+            continue
         try:
             stamp = int(stamp)
         except (TypeError, ValueError):
@@ -1008,6 +1013,8 @@ def parse_radar_index(payload: Any,
     frames = frames[-RADAR_FRAME_LIMIT:]
     latest = frames[-1]
     generated = payload.get('generated')
+    if generated is None:
+        generated = latest['time']
     try:
         generated = int(generated)
     except (TypeError, ValueError):

@@ -352,7 +352,7 @@ def neutralised_laps(session_key: Optional[int]) -> set:
     Those laps are several seconds slower than racing laps, so leaving them in
     would move a driver's average by more than a tyre's worth of degradation.
     """
-    laps = set()
+    laps: set[int] = set()
     for window in neutralisations(session_key):
         laps.update(range(int(window['StartLap']), int(window['EndLap']) + 1))
     return laps

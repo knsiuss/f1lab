@@ -1310,12 +1310,20 @@ def _tab_strategy(context, year):
                              compound_new="HARD", compound_old=start_tire,
                              base_lap_time=float(base_lap), earlier_by=1,
                              rival_response=float(rival_resp))
-        direction = "faster" if und['delta_sec'] < 0 else "slower"
-        caption(
-            f"Stopping earlier than the rival to get fresher tyres (an "
-            f"undercut): stopping 1 lap earlier projects "
-            f"{abs(und['delta_sec']):.1f}s {direction} (estimated)."
-        )
+        delta_sec = und.get('delta_sec')
+        if delta_sec is None:
+            # Too few laps left for a valid stop, so there is no number to
+            # compare against rather than a number of zero.
+            caption("Stopping 1 lap earlier cannot be projected in this "
+                    "session: there are not enough laps left for a valid "
+                    "stop.")
+        else:
+            direction = "faster" if delta_sec < 0 else "slower"
+            caption(
+                f"Stopping earlier than the rival to get fresher tyres (an "
+                f"undercut): stopping 1 lap earlier projects "
+                f"{abs(delta_sec):.1f}s {direction} (estimated)."
+            )
         ui.verdict(_scenario_verdict(cmp_df))
     else:
         empty("Not enough laps to compare scenarios")

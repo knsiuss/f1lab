@@ -11,6 +11,7 @@ Streamlit dashboard entry point.
 import streamlit as st
 import logging
 from pathlib import Path
+from typing import Literal, cast
 import sys
 
 # Ensure src/ is on the path
@@ -49,7 +50,7 @@ setup_fastf1_cache()
 st.set_page_config(
     page_title=STREAMLIT_CONFIG.page_title,
     page_icon=STREAMLIT_CONFIG.page_icon,
-    layout=STREAMLIT_CONFIG.layout,
+    layout=cast(Literal["centered", "wide"], STREAMLIT_CONFIG.layout),
     # "auto" keeps the menu open on a desktop window and collapsed on a phone,
     # where an expanded sidebar would cover the whole 390 px screen before the
     # reader sees any data. The hamburger in the brand row shows it again.

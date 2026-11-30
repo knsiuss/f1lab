@@ -81,8 +81,9 @@ class RateLimiter:
                  per_minute: int = RATE_LIMIT_PER_MINUTE) -> None:
         self.burst = burst
         self.per_minute = per_minute
-        self._recent = deque(maxlen=burst)
-        self._minute = deque(maxlen=per_minute)
+        # Both windows hold monotonic timestamps of the requests already made.
+        self._recent: deque[float] = deque(maxlen=burst)
+        self._minute: deque[float] = deque(maxlen=per_minute)
         self._lock = threading.Lock()
 
     def acquire(self) -> None:

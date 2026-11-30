@@ -47,6 +47,12 @@ ESTIMATED = "estimated"
 
 DEFAULT_COMPOUND = "DEFAULT"
 
+# MODEL_CONFIG is Dict[str, object]; the casts state the type each literal holds.
+_DEFAULT_TOTAL_LAPS = MODEL_CONFIG["default_total_laps"]
+_DEG_RATES = MODEL_CONFIG["degradation_rates"]
+_PIT_LOSS_SEC = MODEL_CONFIG["pit_loss_sec"]
+_FUEL_GAIN_PER_LAP = MODEL_CONFIG["fuel_gain_per_lap"]
+
 # Below this fitted per-lap degradation a pit window is not meaningful: with
 # (near-)no ageing penalty the total-time curve is flat, so any stop lap is
 # "optimal" and an early stop would be an artefact of noise. We report no window
@@ -69,7 +75,7 @@ def _resolve_total_laps(laps: pd.DataFrame,
         mx = laps["LapNumber"].dropna()
         if not mx.empty:
             return int(mx.max())
-    return int(MODEL_CONFIG["default_total_laps"])
+    return int(_DEFAULT_TOTAL_LAPS)
 
 
 def _driver_estimates(laps: pd.DataFrame) -> Tuple[Dict[str, float],
@@ -159,10 +165,10 @@ def pit_window(laps: pd.DataFrame,
         extra multi-stop columns (NStops, OptimalLap2, WindowStart2,
         WindowEnd2, OptimalStops, Candidates, SearchStride).
     """
-    deg_rates = deg_rates or MODEL_CONFIG["degradation_rates"]
-    pit_loss = pit_loss if pit_loss is not None else MODEL_CONFIG["pit_loss_sec"]
+    deg_rates = deg_rates or _DEG_RATES
+    pit_loss = pit_loss if pit_loss is not None else _PIT_LOSS_SEC
     if fuel_gain is None:
-        fuel_gain = float(MODEL_CONFIG["fuel_gain_per_lap"])
+        fuel_gain = float(_FUEL_GAIN_PER_LAP)
 
     if laps is None or laps.empty or "Driver" not in laps.columns:
         return pd.DataFrame()
@@ -202,7 +208,7 @@ def pit_window(laps: pd.DataFrame,
                 fuel_gain=fuel_gain, pit_loss=pit_loss,
             )
             tot = (res or {}).get("total_time")
-            if tot is not None:
+            if isinstance(tot, (int, float)):
                 totals.append((stops, float(tot)))
 
         if not totals:
@@ -220,10 +226,12 @@ def pit_window(laps: pd.DataFrame,
             lasts = sorted(s[-1] for s in inside)
             # The optimum is the argmin plan; the window is the spread of the
             # plans that stay within the tolerance of it.
-            opt = optimal_stops[0]
-            ws, we = firsts[0], firsts[-1]
-            opt_last = optimal_stops[-1]
-            ws2 = we2 = None
+            opt: Optional[int] = optimal_stops[0]
+            ws: Optional[int] = firsts[0]
+            we: Optional[int] = firsts[-1]
+            opt_last: Optional[int] = optimal_stops[-1]
+            ws2: Optional[int] = None
+            we2: Optional[int] = None
             if n_stops >= 2:
                 ws2, we2 = lasts[0], lasts[-1]
         else:

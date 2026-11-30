@@ -79,7 +79,7 @@ in :mod:`backtest` -- so the caller shows that instead of discovering it.
 
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, TypedDict
 
 import numpy as np
 import pandas as pd
@@ -510,6 +510,22 @@ def _training_table(df: Optional[pd.DataFrame]) -> pd.DataFrame:
 # Ridge regression (numpy only)
 # ---------------------------------------------------------------------------
 
+class RidgeModel(TypedDict):
+    """A fitted model: the pieces :func:`ridge_predict` reads back.
+
+    ``mean``/``std`` are the training z-score, ``medians`` the imputation
+    values, ``beta`` the coefficients after the intercept.
+    """
+
+    intercept: float
+    beta: np.ndarray
+    mean: np.ndarray
+    std: np.ndarray
+    medians: np.ndarray
+    n: int
+    n_imputed: int
+
+
 def _impute(matrix: np.ndarray, medians: np.ndarray) -> np.ndarray:
     """Fill non-finite cells of ``matrix`` with the given column medians."""
     filled = np.array(matrix, dtype=float, copy=True)
@@ -522,7 +538,7 @@ def _impute(matrix: np.ndarray, medians: np.ndarray) -> np.ndarray:
     return filled
 
 
-def ridge_fit(X, y, lam: float = RIDGE_LAMBDA) -> Optional[Dict[str, object]]:
+def ridge_fit(X, y, lam: float = RIDGE_LAMBDA) -> Optional[RidgeModel]:
     """Fit ``y = intercept + X @ beta`` with a ridge penalty.
 
     The columns of ``X`` are z-scored on the training window (zero-variance
@@ -581,7 +597,7 @@ def ridge_fit(X, y, lam: float = RIDGE_LAMBDA) -> Optional[Dict[str, object]]:
     }
 
 
-def ridge_predict(model: Optional[Dict[str, object]], X) -> np.ndarray:
+def ridge_predict(model: Optional[RidgeModel], X) -> np.ndarray:
     """Predicted target for ``X`` under a :func:`ridge_fit` model.
 
     Returns an empty array when the model is ``None``, so a caller that could
@@ -663,7 +679,7 @@ def feature_report() -> List[Dict[str, object]]:
     return [dict(spec) for spec in _FEATURE_SPECS]
 
 
-def model_caveat(summary: Optional[Dict[str, object]] = None) -> str:
+def model_caveat(summary: Optional[Dict[str, Any]] = None) -> str:
     """The model's own caveat, with the measured walk-forward numbers in it.
 
     Args:

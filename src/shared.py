@@ -3,7 +3,7 @@ import pandas as pd
 import fastf1
 import logging
 import time
-from typing import Dict
+from typing import Any, Dict
 
 # Local imports
 import artifacts
@@ -180,7 +180,7 @@ _FASTF1_STATE = {'failures': 0, 'blocked_until': 0.0}
 FASTF1_ARCHIVE_PROBE_TTL_S = 900
 _FASTF1_ARCHIVE_BASES = ('https://livetiming.formula1.com',
                          'https://livetiming-mirror.fastf1.dev')
-_FASTF1_ARCHIVE = {'available': None, 'checked_at': 0.0}
+_FASTF1_ARCHIVE: Dict[str, Any] = {'available': None, 'checked_at': 0.0}
 
 
 def _fastf1_blocked() -> bool:

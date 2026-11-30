@@ -58,6 +58,17 @@ from config import MODEL_CONFIG
 
 ESTIMATED = "estimated"
 
+# config.MODEL_CONFIG is declared Dict[str, object] -- one loose bag shared by
+# the whole project -- so a value read out of it is `object`. The four knobs
+# below are the only ones this module reads, and they are typed as what
+# config.py actually stores there: three numbers and the per-compound
+# degradation table. They are read once, at import, which is exactly where the
+# parameter defaults of simulate_scenario()/undercut_delta() used to bind them.
+_DEFAULT_BASE_LAP_TIME = MODEL_CONFIG["default_base_lap_time"]
+_DEG_RATES = MODEL_CONFIG["degradation_rates"]
+_FUEL_GAIN_PER_LAP = MODEL_CONFIG["fuel_gain_per_lap"]
+_PIT_LOSS_SEC = MODEL_CONFIG["pit_loss_sec"]
+
 # Qualitative risk label by number of pit stops. More stops = more exposure to
 # an ill-timed Safety Car, a botched stop or traffic; it is a heuristic, not a
 # probability.
@@ -190,10 +201,10 @@ def stint_time(
 def simulate_scenario(
     scenario: Scenario,
     total_laps: int,
-    base_lap_time: float = MODEL_CONFIG["default_base_lap_time"],
-    deg_rates: Dict[str, float] = MODEL_CONFIG["degradation_rates"],
-    fuel_gain: float = MODEL_CONFIG["fuel_gain_per_lap"],
-    pit_loss: float = MODEL_CONFIG["pit_loss_sec"],
+    base_lap_time: float = _DEFAULT_BASE_LAP_TIME,
+    deg_rates: Dict[str, float] = _DEG_RATES,
+    fuel_gain: float = _FUEL_GAIN_PER_LAP,
+    pit_loss: float = _PIT_LOSS_SEC,
     weather_penalty: float = 0.0,
     sc_delay: float = 0.0,
     traffic_penalty: float = 0.0,
@@ -285,6 +296,37 @@ def scenario_risk(n_stops: int) -> str:
     return _RISK_BY_STOPS.get(int(n_stops), "high")
 
 
+def _result_stops(result: Dict[str, object]) -> int:
+    """``n_stops`` from a simulation result, as an int.
+
+    The result dict is ``Dict[str, object]``; ``simulate_scenario`` always
+    stores ``len(scenario.stop_laps)`` there, so the fallback only covers a
+    hand-built result.
+    """
+    n_stops = result.get("n_stops", 0)
+    return n_stops if isinstance(n_stops, int) else 0
+
+
+def _result_compounds(result: Dict[str, object]) -> List[str]:
+    """The stint compound chain from a simulation result, as a list.
+
+    ``simulate_scenario`` stores ``[compound for (compound, _, _) in stints]``,
+    i.e. the compounds of ``scenario.compounds``.
+    """
+    compounds = result.get("compounds")
+    return list(compounds) if isinstance(compounds, list) else []
+
+
+def _result_total_time(result: Dict[str, object]) -> Optional[float]:
+    """Projected ``total_time`` from a simulation result, in seconds.
+
+    ``None`` when the plan could not be simulated (``level: insufficient``),
+    which is what the caller checks before differencing two projections.
+    """
+    total = result.get("total_time")
+    return float(total) if isinstance(total, (int, float)) else None
+
+
 def compare_scenarios(
     scenarios: List[Scenario],
     total_laps: int,
@@ -303,17 +345,18 @@ def compare_scenarios(
         DataFrame sorted best-first with columns Name, TotalTime (est),
         GapToBest (est), Stops, Compounds, Risk, Confidence, Estimated.
     """
-    rows = []
-    results = []
+    rows: List[Dict[str, object]] = []
+    results: List[Dict[str, object]] = []
     for sc in scenarios:
         res = simulate_scenario(sc, total_laps, **sim_kwargs)
         results.append(res)
+        n_stops = _result_stops(res)
         rows.append({
             "Name": sc.name,
             "TotalTime": res.get("total_time"),
-            "Stops": res.get("n_stops", 0),
-            "Compounds": " > ".join(res.get("compounds", [])),
-            "Risk": scenario_risk(res.get("n_stops", 0)),
+            "Stops": n_stops,
+            "Compounds": " > ".join(_result_compounds(res)),
+            "Risk": scenario_risk(n_stops),
             "Confidence": res.get("confidence", "medium"),
             "Estimated": res.get("estimated", ESTIMATED),
         })
@@ -334,14 +377,14 @@ def undercut_delta(
     total_laps: int,
     compound_new: str,
     compound_old: str,
-    base_lap_time: float = MODEL_CONFIG["default_base_lap_time"],
-    deg_rates: Dict[str, float] = MODEL_CONFIG["degradation_rates"],
-    fuel_gain: float = MODEL_CONFIG["fuel_gain_per_lap"],
-    pit_loss: float = MODEL_CONFIG["pit_loss_sec"],
+    base_lap_time: float = _DEFAULT_BASE_LAP_TIME,
+    deg_rates: Dict[str, float] = _DEG_RATES,
+    fuel_gain: float = _FUEL_GAIN_PER_LAP,
+    pit_loss: float = _PIT_LOSS_SEC,
     earlier_by: int = 1,
     traffic_penalty: float = 0.0,
     rival_response: float = 0.0,
-) -> Dict[str, float]:
+) -> Dict[str, object]:
     """
     Projected time effect of stopping ``earlier_by`` laps sooner (undercut).
 
@@ -382,14 +425,18 @@ def undercut_delta(
                        stop_laps=[earlier_lap])
     later = Scenario(name="later", compounds=[compound_old, compound_new],
                      stop_laps=[later_lap])
-    t_early = simulate_scenario(earlier, total_laps, base_lap_time=base_lap_time,
-                                deg_rates=deg_rates, fuel_gain=fuel_gain,
-                                pit_loss=pit_loss, traffic_penalty=traffic_penalty,
-                                rival_response=rival_response).get("total_time")
-    t_late = simulate_scenario(later, total_laps, base_lap_time=base_lap_time,
-                               deg_rates=deg_rates, fuel_gain=fuel_gain,
-                               pit_loss=pit_loss,
-                               traffic_penalty=traffic_penalty).get("total_time")
+    res_early = simulate_scenario(earlier, total_laps,
+                                  base_lap_time=base_lap_time,
+                                  deg_rates=deg_rates, fuel_gain=fuel_gain,
+                                  pit_loss=pit_loss,
+                                  traffic_penalty=traffic_penalty,
+                                  rival_response=rival_response)
+    res_late = simulate_scenario(later, total_laps, base_lap_time=base_lap_time,
+                                 deg_rates=deg_rates, fuel_gain=fuel_gain,
+                                 pit_loss=pit_loss,
+                                 traffic_penalty=traffic_penalty)
+    t_early = _result_total_time(res_early)
+    t_late = _result_total_time(res_late)
     if t_early is None or t_late is None:
         return {"delta_sec": None, "earlier_lap": earlier_lap,
                 "later_lap": later_lap, "level": "insufficient",

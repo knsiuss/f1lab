@@ -20,6 +20,7 @@ Conventions (matching ``analysis``):
 
 import sys
 from pathlib import Path
+from typing import Optional
 
 import pandas as pd
 
@@ -54,7 +55,7 @@ def ordered_rounds(frame: pd.DataFrame) -> list:
             _round=pd.to_numeric(frame["Round"], errors="coerce")
         ).dropna(subset=["_round", "Track"])
         work = work.sort_values("_round", kind="stable")
-        seen = {}
+        seen: dict[str, int] = {}
         for rnd, track in zip(work["_round"], work["Track"].astype(str)):
             seen.setdefault(track, int(rnd))
         rounds = sorted(seen.items(), key=lambda item: item[1])
@@ -76,7 +77,7 @@ def driver_meta(frame: pd.DataFrame) -> dict:
     abbreviation is the first three letters of the surname (upper case);
     the car number comes from the frame's ``No`` column when present.
     """
-    meta = {}
+    meta: dict[str, dict[str, object]] = {}
     if frame is None or frame.empty or "Driver" not in frame.columns:
         return meta
     work = frame.copy()
@@ -168,7 +169,7 @@ def leader_per_round(cum: pd.DataFrame) -> list:
     """Driver leading the championship after each round (``None`` if tied)."""
     if cum is None or cum.empty:
         return []
-    leaders = []
+    leaders: list[Optional[str]] = []
     for column in cum.columns:
         values = cum[column].dropna()
         if values.empty:
@@ -300,7 +301,7 @@ def insights(frame: pd.DataFrame, drivers, cum_all: pd.DataFrame = None) -> list
     carries the figures behind it as ``evidence`` so a reader can trace
     every sentence back to the dataset.
     """
-    out = []
+    out: list[dict[str, str]] = []
     if frame is None or frame.empty:
         return out
     selected = [d for d in (drivers or [])]

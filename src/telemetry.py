@@ -36,22 +36,42 @@ import pandas as pd
 
 try:
     from config import FASTF1_CONFIG, TEAM_COLORS
-except ImportError:
-    from .config import FASTF1_CONFIG, TEAM_COLORS
+except ImportError:  # pragma: no cover - package-relative import
+    from .config import (
+        FASTF1_CONFIG as _rel_fastf1_config,
+        TEAM_COLORS as _rel_team_colors,
+    )
+
+    FASTF1_CONFIG = _rel_fastf1_config
+    TEAM_COLORS = _rel_team_colors
 
 try:
     # The HTTP client is shared with the season-results layer: one rate
     # limiter for the whole process, so two modules can never spend the same
     # request budget twice.
-    from openf1_client import (  # noqa: F401  (RateLimiter is re-exported)
-        MULTIVIEWER_BASE, OPENF1_BASE, RateLimiter, cached_openf1,
+    from openf1_client import (
+        MULTIVIEWER_BASE, OPENF1_BASE, cached_openf1,
         fetch_json as _shared_fetch_json,
     )
+    from openf1_client import RateLimiter as _imported_rate_limiter
+    _rate_limiter: type[_imported_rate_limiter] = _imported_rate_limiter
 except ImportError:  # pragma: no cover - package-relative import
-    from .openf1_client import (  # noqa: F401
-        MULTIVIEWER_BASE, OPENF1_BASE, RateLimiter, cached_openf1,
-        fetch_json as _shared_fetch_json,
+    from .openf1_client import (
+        MULTIVIEWER_BASE as _rel_multiviewer_base,
+        OPENF1_BASE as _rel_openf1_base,
+        cached_openf1 as _rel_cached_openf1,
+        fetch_json as _rel_fetch_json,
     )
+    from .openf1_client import RateLimiter as _rel_rate_limiter
+
+    MULTIVIEWER_BASE = _rel_multiviewer_base
+    OPENF1_BASE = _rel_openf1_base
+    cached_openf1 = _rel_cached_openf1
+    _shared_fetch_json = _rel_fetch_json
+    _rate_limiter = _rel_rate_limiter
+
+# Re-exported: the same class the shared client rate-limits with.
+RateLimiter = _rate_limiter
 
 TELEMETRY_DB_NAME = "telemetry.sqlite"
 
@@ -1006,7 +1026,10 @@ def _interpolated_duration(laps: List[Dict[str, Any]], index: int) -> Optional[f
                   if lap.get("duration")), None)
     if before and after:
         return (float(before) + float(after)) / 2
-    return float(before or after) if (before or after) else None
+    chosen = before or after
+    if not chosen:
+        return None
+    return float(chosen)
 
 
 def progress_at(t: float, windows: List[LapWindow],

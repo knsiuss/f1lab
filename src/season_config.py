@@ -10,9 +10,12 @@ Dynamic season configuration via FastF1 API with fallback to hardcoded data.
 
 import fastf1
 import pandas as pd
+from typing import Any, Dict
 
-# Simple in-memory cache for event schedule (avoid repeated API calls)
-_schedule_cache = {}
+# Simple in-memory cache for event schedule (avoid repeated API calls).
+# Keyed by season year; the value is whatever FastF1 returned for that year
+# (an event-schedule frame, or None when the fetch failed).
+_schedule_cache: Dict[int, Any] = {}
 
 # Fallback calendars used when the FastF1 API is unavailable.
 # Keyed by year so a future season only needs to register its races here and

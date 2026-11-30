@@ -36,7 +36,7 @@ _LEVEL_ORDER = ['insufficient', 'low', 'moderate', 'good']
 _CONFIDENCE_ORDER = ['low', 'medium', 'high']
 
 
-def _weaker(level_a, level_b, order: list = None) -> str:
+def _weaker(level_a, level_b, order: Optional[list] = None) -> str:
     """The weaker of two quality labels ('insufficient' beats 'good')."""
     order = order or _LEVEL_ORDER
     values = [str(v) for v in (level_a, level_b) if v is not None and pd.notna(v)]

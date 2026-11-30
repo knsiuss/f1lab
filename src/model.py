@@ -30,7 +30,7 @@ the honest label for a projection that rests on constants alone.
 import sys
 import logging
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 # Ensure src/ is importable no matter how this module is reached
 # (as `model` from a page, or as `src.model` from the test suite).
@@ -45,7 +45,13 @@ logger = logging.getLogger(__name__)
 ESTIMATED = "estimated"
 
 # Physics knobs live in config.MODEL_CONFIG so they can be tuned in one place.
+# MODEL_CONFIG is Dict[str, object]; the casts state the type each literal holds.
 _DEGRADATION_RATES = MODEL_CONFIG['degradation_rates']
+_FUEL_GAIN_PER_LAP = MODEL_CONFIG['fuel_gain_per_lap']
+_PIT_LOSS_SEC = MODEL_CONFIG['pit_loss_sec']
+_DEFAULT_BASE_LAP_TIME = MODEL_CONFIG['default_base_lap_time']
+_DEFAULT_TOTAL_LAPS = MODEL_CONFIG['default_total_laps']
+_FRESH_TYRE_ADVANTAGE = MODEL_CONFIG['fresh_tyre_advantage']
 
 
 def calculate_degradation_curve(compound: str) -> float:
@@ -78,15 +84,15 @@ def calculate_fuel_correction(current_lap: int, total_laps: int) -> float:
     and the pit loss, not by fuel.
     """
     laps_remaining = max(0, int(total_laps) - int(current_lap))
-    return float(laps_remaining) * MODEL_CONFIG['fuel_gain_per_lap']
+    return float(laps_remaining) * _FUEL_GAIN_PER_LAP
 
 
 class RaceStrategySimulator:
     """Race strategy projection with an explicit fuel and pit-loss model."""
 
     def __init__(self,
-                 base_lap_time: float = MODEL_CONFIG['default_base_lap_time'],
-                 total_laps: int = MODEL_CONFIG['default_total_laps'],
+                 base_lap_time: float = _DEFAULT_BASE_LAP_TIME,
+                 total_laps: int = _DEFAULT_TOTAL_LAPS,
                  n_sample: int = 0):
         """
         Args:
@@ -100,7 +106,7 @@ class RaceStrategySimulator:
         """
         self.base_lap_time = base_lap_time
         self.total_laps = total_laps
-        self.pit_loss = MODEL_CONFIG['pit_loss_sec']  # Avg pit loss in seconds
+        self.pit_loss = _PIT_LOSS_SEC  # Avg pit loss in seconds
         self.n_sample = int(n_sample or 0)
 
     # ------------------------------------------------------------------
@@ -215,7 +221,7 @@ class RaceStrategySimulator:
             f"tyre degradation per lap (s): {_DEGRADATION_RATES}",
             f"pit loss per stop: {self.pit_loss}s",
             (f"fuel: a full load for {self.total_laps} laps, burnt off lap by "
-             f"lap ({MODEL_CONFIG['fuel_gain_per_lap']}s per lap). The term is "
+             f"lap ({_FUEL_GAIN_PER_LAP}s per lap). The term is "
              f"the same in every strategy, so it cancels in the comparison"),
             (f"race distance: {self.total_laps} laps "
              f"(projection starts at lap {current_lap})"),
@@ -232,8 +238,8 @@ class RaceStrategySimulator:
     # Racecraft
     # ------------------------------------------------------------------
 
-    def catch_up_prediction(self, chaser_gap: float, chaser_tire: str,
-                            leader_tire: str, laps_remaining: int) -> int:
+    def catch_up_prediction(self, chaser_gap: Optional[float], chaser_tire: str,
+                            leader_tire: str, laps_remaining: Optional[int]) -> int:
         """Lap number on which the chaser catches the leader, or -1.
 
         Physics:
@@ -246,9 +252,10 @@ class RaceStrategySimulator:
               own, so the per-lap difference is ``deg_chaser - deg_leader``.
 
         Args:
-            chaser_gap: gap to the leader in seconds (positive = behind).
+            chaser_gap: gap to the leader in seconds (positive = behind), or
+                None when the feed did not report one.
             chaser_tire / leader_tire: the compounds in use.
-            laps_remaining: laps left in the race.
+            laps_remaining: laps left in the race, or None when unknown.
 
         Returns:
             The **1-based** lap number on which the gap is closed, or -1 when
@@ -269,7 +276,7 @@ class RaceStrategySimulator:
         for lap in range(1, laps_remaining + 1):
             if lap == 1:
                 # One-off fresh-tyre advantage, paid out on the first lap.
-                gap += MODEL_CONFIG['fresh_tyre_advantage']
+                gap += _FRESH_TYRE_ADVANTAGE
             else:
                 gap += (deg_chaser - deg_leader) * (lap - 1)
             if gap <= 0:

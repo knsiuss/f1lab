@@ -432,7 +432,7 @@ def automated_insights(laps, pit_stops=None, stints=None) -> list:
     Every insight is computed from the given lap table; texts are
     generated from the numbers, never written by hand per driver.
     """
-    out = []
+    out: list[dict[str, str]] = []
     timed = _laps_with_times(laps)
     if timed.empty:
         return out

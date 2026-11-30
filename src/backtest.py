@@ -38,7 +38,7 @@ result can never override the race result for the same weekend.
 
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, cast
 
 import pandas as pd
 
@@ -381,21 +381,25 @@ def _verdict(summary: Dict[str, object]) -> Dict[str, object]:
         return {"beats_baseline": None,
                 "verdict": "Not enough scored races to compare the model with "
                            "the grid baseline."}
-    if model < baseline:
+    # _summarize() fills both keys from _mean(), so what is left here is a
+    # number, never the loose ``object`` the summary dict is annotated with.
+    model_mae = cast(float, model)
+    baseline_mae = cast(float, baseline)
+    if model_mae < baseline_mae:
         beats = True
         verdict = (f"The model beats the grid baseline over {n_races} scored "
-                   f"races (position MAE {model} vs {baseline}).")
-    elif model == baseline:
+                   f"races (position MAE {model_mae} vs {baseline_mae}).")
+    elif model_mae == baseline_mae:
         beats = False
         verdict = (f"The model only matches the grid baseline over {n_races} "
-                   f"scored races (position MAE {model} vs {baseline}): it adds "
-                   f"nothing over 'the result is the grid'.")
+                   f"scored races (position MAE {model_mae} vs {baseline_mae}): "
+                   f"it adds nothing over 'the result is the grid'.")
     else:
         beats = False
         verdict = (f"The model does NOT beat the grid baseline over {n_races} "
-                   f"scored races (position MAE {model} vs {baseline}): the "
-                   f"grid remains the stronger predictor, so the forecast is a "
-                   f"ranking guide, not a prediction.")
+                   f"scored races (position MAE {model_mae} vs {baseline_mae}): "
+                   f"the grid remains the stronger predictor, so the forecast "
+                   f"is a ranking guide, not a prediction.")
     return {"beats_baseline": beats, "verdict": verdict}
 
 

@@ -20,7 +20,7 @@ figure is labelled ``estimated``. With too little data the helpers return an
 
 import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, cast
 
 import pandas as pd
 
@@ -289,7 +289,7 @@ def rival_attribution_md(h2h: Dict[str, object]) -> str:
     if h2h.get("level") == "insufficient":
         return (f"**{h2h.get('driver_a')} vs {h2h.get('driver_b')}**: "
                 f"insufficient data ({h2h.get('races', 0)} shared finishes).")
-    diff = h2h['a_avg_pos'] - h2h['b_avg_pos']
+    diff = cast(float, h2h['a_avg_pos']) - cast(float, h2h['b_avg_pos'])
     leader = h2h['driver_a'] if diff < 0 else h2h['driver_b']
     line = (f"**{h2h['driver_a']} vs {h2h['driver_b']}** "
             f"({h2h['races']} races, confidence {h2h['confidence']}): "

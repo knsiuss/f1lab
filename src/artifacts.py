@@ -219,6 +219,8 @@ _INDEX_CACHE: Dict[str, Any] = {'key': None, 'sessions': {}, 'meetings': {}}
 def _index_view() -> 'tuple[Dict[int, Dict[str, Any]], Dict[int, bool]]':
     """(session_key -> record, meeting_key -> all sessions finished)."""
     path = manifest_path()
+    # The mtime is the cache key; None when the manifest cannot be stat()ed.
+    key: tuple[str, Optional[int]]
     try:
         key = (str(path), path.stat().st_mtime_ns)
     except OSError:
