@@ -11,7 +11,7 @@ import sys
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, TypedDict
 from dataclasses import dataclass
 
 # Ensure src/ is importable no matter how this module is reached
@@ -536,7 +536,23 @@ STREAMLIT_CONFIG = StreamlitConfig()
 
 # Central place to tune the physics knobs used by the strategy simulator in
 # model.py. Kept as data so behaviour is adjustable without editing code.
-MODEL_CONFIG: Dict[str, object] = {
+class ModelConfig(TypedDict):
+    """Shape of :data:`MODEL_CONFIG`.
+
+    Declared so each key carries its own type. With a plain ``Dict[str,
+    object]`` every read site had to assert the type it already knew, and that
+    assertion drifted into five modules; here it is stated once.
+    """
+
+    degradation_rates: Dict[str, float]
+    fuel_gain_per_lap: float
+    pit_loss_sec: float
+    default_base_lap_time: float
+    default_total_laps: int
+    fresh_tyre_advantage: float
+
+
+MODEL_CONFIG: ModelConfig = {
     # Per-lap time loss (seconds) due to tyre wear, by compound.
     'degradation_rates': {
         'SOFT': 0.12,    # High deg
